@@ -217,10 +217,26 @@ Service URL: https://fridge2plate-922992771698.us-central1.run.app
 | 레시피 상세 API·화면 (`/api/recipes/1954`, `/recipes/1954`) | 200 |
 | AI 레시피 `/api/ai-recipes` (계란·두부) | 200, 약 17초, 3개 |
 
+### 4-4. YouTube 키 추가 (14:03, 리비전 `fridge2plate-00003-2jr`)
+
+- `.env.local`의 `YOUTUBE_API_KEY`도 비어 있었음 → 사용자가 GCP 콘솔(`fridge2plate-512301`)에서 YouTube Data API v3를 켜고 API 키 발급 후 입력
+- `FOOD_DATA_API_KEY`는 코드에서 쓰지 않아 제거 (식약처 적재 API는 `COOKRCP_API_KEY`를 씀)
+- 서버 전용 키만 바뀌었으므로 **재빌드 없이 환경변수만 업데이트** (약 14초)
+
+```bash
+gcloud run services update fridge2plate --region us-central1 \
+  --update-env-vars "YOUTUBE_API_KEY=$YOUTUBE_API_KEY" \
+  --remove-env-vars FOOD_DATA_API_KEY
+```
+
+- 확인: `/api/youtube?q=김치찌개` → 200, 영상 ID 반환
+
+> 공개 키(`NEXT_PUBLIC_*`)가 바뀌면 재배포(재빌드)가 필요하고, 서버 전용 키만 바뀌면 `services update`로 충분합니다.
+
 ## 5. 남은 할 일
 
 - [x] Supabase 프로젝트 복원 및 키 교체 후 `/api/recipes` 재확인
-- [ ] `YOUTUBE_API_KEY`(상세 페이지 유튜브 영상), `FOOD_DATA_API_KEY`가 `.env.local`에서 비어 있음 → 실제 키를 넣고 `env.yaml` 재생성 후 재배포
+- [x] `YOUTUBE_API_KEY` 입력 및 반영 (4-4 참고)
 - [ ] Supabase 대시보드 → Authentication → URL Configuration에 서비스 URL 추가 (로그인 후 돌아올 주소)
 - [ ] (선택) 레시피 적재 API용 `ADMIN_SECRET`, `COOKRCP_API_KEY`를 `env.yaml`에 추가 (코드는 이 이름을 쓰는데 `.env.local`에는 `FOOD_DATA_API_KEY`만 있음)
 
