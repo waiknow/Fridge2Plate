@@ -257,6 +257,44 @@ gcloud run services update fridge2plate --region us-central1 \
 - 확인: 로컬에서 모바일(390px)·PC(1280px) 화면 캡처, 배포 후 서비스 주소에서 로딩 화면·카드·상세·로그인 화면 확인
 - 참고: `src/app/recipes/page.tsx`, `src/app/recipes/[id]/page.tsx`의 lint 오류 2건(`react-hooks/set-state-in-effect`)은 수정 전부터 있던 것
 
+### 6-2. AI 사용량 제한·비용 상한·요청 기록 (14:41~14:50, 리비전 `fridge2plate-00006-wkb`)
+
+**사용량 제한** (서버에서 확인, Supabase `ai_usage` 테이블, 한국 시간 자정 초기화)
+
+| 대상 | 하루 한도 | 구분 방법 |
+|---|---|---|
+| 로그인 사용자 | 10회 | Supabase 로그인 토큰 확인 |
+| 손님 | 3회 | 접속 IP (해시로만 저장) |
+| 서비스 전체 | 15회 | 30일 비용 상한 10달러용 (`AI_GLOBAL_DAILY_LIMIT`로 변경 가능) |
+
+- 모델: Opus 5.5 → **Sonnet 5.5** (1회 약 0.02달러 실측, 30일 최대 약 9달러)
+- 입력 제한: 재료 20개, 재료당 30자
+- AI 호출 실패 시 차감한 횟수 환불
+- Anthropic 콘솔 월 한도 15달러 (사용자가 직접 설정)
+- DB 변경: `supabase/migrations/20261021_ai_usage_quota.sql` (Supabase MCP로 적용)
+
+**시험 결과**: 손님 4번째 요청 429, `X-Forwarded-For` 위조 요청도 429, 재료 21개·31자 재료 400
+
+**배포 실패 1회**: 서버 전용 Supabase 클라이언트를 모듈 로드 시 생성 → 빌드 시점에는 `SUPABASE_SERVICE_ROLE_KEY`가 없어 `supabaseKey is required` 오류. 처음 사용할 때 생성하도록 수정.
+> 교훈: 배포 전 `.env.local`을 잠시 치우고 빌드해 보면 Cloud Build와 같은 조건을 재현할 수 있음.
+
+**AI 요청 기록** (`src/lib/ai-log.ts`): 요청마다 JSON 한 줄을 Cloud Logging에 남김
+
+| 필드 | 내용 |
+|---|---|
+| `outcome` | success / invalid_input / limit_user / limit_global / quota_error / refusal / empty_response / error |
+| `user_type`, `user_hash` | guest/user, 사용자 구분용 해시 10자 (원문 ID·IP 없음) |
+| `ingredient_count`, `remaining` | 재료 개수, 남은 횟수 (재료 이름은 기록 안 함) |
+| `model`, `input_tokens`, `output_tokens`, `cost_usd`, `duration_ms` | 모델, 토큰, 예상 비용, 처리 시간 |
+
+조회 예시:
+
+```bash
+gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="fridge2plate" AND jsonPayload.event="ai_recipe"' --freshness=7d
+```
+
+**미적용**: 권한 정리 `supabase/migrations/20261021_tighten_permissions.sql` (유튜브 캐시 공개 쓰기 정책 삭제 등). MCP 적용이 두 번 취소됨 → SQL Editor에서 직접 실행 필요
+
 ---
 
 ## 부록: 다시 배포할 때
