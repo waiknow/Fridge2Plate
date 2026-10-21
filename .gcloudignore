@@ -11,3 +11,5 @@ node_modules
 env.yaml
 *.tsbuildinfo
 media
+scripts
+docs

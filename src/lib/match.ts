@@ -30,10 +30,11 @@ export function cleanIngredientName(raw: string): string {
   return name.trim();
 }
 
-export function cleanIngredients(ingredients: Ingredient[]): Ingredient[] {
+// recipeName을 주면 원본에서 첫 줄로 섞여 들어온 요리 이름("된장국" 레시피의 재료 "된장국")도 제외
+export function cleanIngredients(ingredients: Ingredient[], recipeName?: string): Ingredient[] {
   return ingredients.flatMap((i) => {
     const name = cleanIngredientName(i.name);
-    return name ? [{ ...i, name }] : [];
+    return name && name !== recipeName ? [{ ...i, name }] : [];
   });
 }
 

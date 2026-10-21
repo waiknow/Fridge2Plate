@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "images:report": "node scripts/mfds-image-report.mjs",
+    "images:flag": "node scripts/mfds-image-report.mjs flag"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.137.0",

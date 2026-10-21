@@ -111,8 +111,9 @@ export default function MfdsRecipeDetail({ id }: { id: number }) {
             className="w-full h-48 md:h-64 object-cover"
           />
         ) : (
-          <div className="h-48 md:h-64 flex items-center justify-center">
+          <div className="h-48 md:h-64 flex flex-col items-center justify-center gap-2">
             <span className="text-6xl">🍽️</span>
+            <span className="text-xs text-muted-foreground">사진 준비 중</span>
           </div>
         )}
         <p className="text-xs text-muted-foreground text-right px-3 py-1">

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { RecipeSummary } from "@/lib/types";
 import { cleanIngredients, matchRecipes } from "@/lib/match";
+import { getImageFlags } from "@/lib/image-flags";
 
 const PAGE_SIZE = 500;
 const CACHE_TTL_MS = 60 * 60 * 1000;
@@ -30,7 +31,7 @@ async function loadRecipes(): Promise<RecipeSummary[]> {
     recipes.push(
       ...((data || []) as RecipeSummary[]).map((r) => ({
         ...r,
-        ingredients: cleanIngredients(r.ingredients || []),
+        ingredients: cleanIngredients(r.ingredients || [], r.name),
       })),
     );
     if (!data || data.length < PAGE_SIZE) break;
@@ -61,9 +62,10 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const matched = matchRecipes(recipes, userIngredients).filter(
-    (r) => r.match_rate >= MIN_MATCH_RATE,
-  );
+  const flags = await getImageFlags();
+  const matched = matchRecipes(recipes, userIngredients)
+    .filter((r) => r.match_rate >= MIN_MATCH_RATE)
+    .map((r) => (flags.get(r.id)?.hideMain ? { ...r, image_large: "" } : r));
   return NextResponse.json({
     recipes: matched.slice(0, MAX_RESULTS),
     total: matched.length,

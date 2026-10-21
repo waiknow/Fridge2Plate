@@ -399,6 +399,17 @@ gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.serv
 - 재료 조합별 결과 7일 캐시 (`tv_video_cache`, 서버 전용) — 새 조합 1회에 YouTube 검색 2번(200 units), 하루 무료 한도로 새 조합 약 50개
 - 한계: 넷플릭스 채널은 영상 제목에 재료명을 거의 쓰지 않아 흑백요리사 영상은 시험한 재료에서 0개 → 현재는 대부분 냉장고를 부탁해 영상
 
+### 6-11. 식약처 사진 오류 숨김 + 신고 관리 (로컬 확인 완료, **미배포**)
+
+- 계기: 된장국(1957)의 대표·3단계 사진이 하얀 국물(사골국처럼 보임). 식약처 원본 데이터 문제로 확인 (사진 번호 일치, 1·2단계 사진은 레시피와 일치)
+- `recipe_image_flags` 테이블(서버 전용): 숨길 대표 사진·단계 번호, 이유, 신고일(`reported_at`), 해결일(`resolved_at`). 검색·상세 API가 10분마다 읽어 숨김 → 목록 변경에 배포 불필요. 숨긴 자리는 "사진 준비 중"
+- 관리 스크립트 `scripts/mfds-image-report.mjs`
+  - `npm run images:flag -- <레시피ID> "<이유>" [--steps 3]` : 숨김 목록 추가
+  - `npm run images:report` : 미신고 항목으로 공공데이터포털 신고 문안 생성 → `docs/mfds-reports/YYYY-MM-DD.md`
+  - `npm run images:report -- --mark-reported` : 신고 완료 표시
+  - `npm run images:report -- --resolved <레시피ID>` : 원본 수정 확인 후 해결 처리(숨김 해제)
+- 함께 정리: 재료 목록 첫 줄에 요리 이름이 섞인 경우("된장국" 레시피의 재료 "된장국") 제외 (3개 레시피)
+
 ---
 
 ## 부록: 다시 배포할 때
