@@ -293,7 +293,7 @@ gcloud run services update fridge2plate --region us-central1 \
 gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="fridge2plate" AND jsonPayload.event="ai_recipe"' --freshness=7d
 ```
 
-**미적용**: 권한 정리 `supabase/migrations/20261021_tighten_permissions.sql` (유튜브 캐시 공개 쓰기 정책 삭제 등). MCP 적용이 두 번 취소됨 → SQL Editor에서 직접 실행 필요
+**권한 정리 (15:00 적용)**: Supabase MCP로 적용. 레시피 4개 테이블 쓰기 권한 회수, 유튜브 캐시·사용량 테이블 공개 키 접근 차단, 유튜브 캐시 정책 대상을 service_role로 변경, `rls_auto_enable()` 외부 실행 차단. 공개 키로 레시피 읽기만 되고 나머지는 401 확인. `drop policy`가 들어간 마이그레이션은 MCP 확인 창 문제로 3회 취소되어 정책은 삭제 대신 대상만 변경 (`supabase/migrations/20261021_tighten_permissions.sql`)
 
 ---
 
