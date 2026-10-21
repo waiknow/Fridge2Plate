@@ -1,0 +1,12 @@
+# Cloud Build 로 업로드하지 않을 파일 (비밀키 포함 파일은 절대 업로드 금지)
+.gcloudignore
+.git
+.gitignore
+node_modules
+.next
+.claude
+.agents
+.mcp.json
+.env.local
+env.yaml
+*.tsbuildinfo

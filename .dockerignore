@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+.claude
+.agents
+.mcp.json
+.env.local
+env.yaml
+*.tsbuildinfo
