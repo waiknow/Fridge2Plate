@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { AIRecipe, MatchedRecipe } from "@/lib/types";
@@ -26,34 +26,21 @@ function AIRecipeCard({ recipe }: { recipe: AIRecipe }) {
       onClick={() => saveRecipeToSession(recipe)}
       className="block bg-card rounded-2xl border border-border shadow-sm hover:shadow-md hover:border-primary/30 transition-all duration-200 overflow-hidden"
     >
-      <div className="relative h-40 md:h-48 bg-muted flex items-center justify-center overflow-hidden">
-        {recipe.image_url ? (
-          <img
-            src={recipe.image_url}
-            alt={recipe.name}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <span className="text-5xl">🍳</span>
-        )}
-        <div
-          className={`absolute top-3 right-3 ${difficultyColor} text-white text-sm font-bold px-3 py-1 rounded-full`}
-        >
-          {recipe.difficulty}
-        </div>
-
-        {/* 조리시간·인분: 사진 하단에 겹쳐 표시 */}
-        <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 px-3 pt-8 pb-2 bg-gradient-to-t from-black/70 to-transparent text-white text-xs font-medium">
-          <span>⏱ {recipe.cooking_time}</span>
-          <span>🍽 {recipe.servings}</span>
-        </div>
-      </div>
-
       <div className="p-4">
-        <h3 className="font-bold text-lg text-card-foreground">
-          {recipe.name}
-        </h3>
-        <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="font-bold text-lg text-card-foreground">
+            {recipe.name}
+          </h3>
+          <span
+            className={`flex-shrink-0 ${difficultyColor} text-white text-xs font-bold px-2.5 py-1 rounded-full`}
+          >
+            {recipe.difficulty}
+          </span>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          ⏱ {recipe.cooking_time} · 🍽 {recipe.servings}
+        </p>
+        <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
           {recipe.description}
         </p>
 
@@ -140,7 +127,6 @@ function AIRecipeLoading() {
             key={i}
             className="bg-card rounded-2xl border border-border overflow-hidden"
           >
-            <div className="h-40 md:h-48 skeleton" />
             <div className="p-4 space-y-3">
               <div className="h-5 w-2/3 rounded skeleton" />
               <div className="h-4 w-full rounded skeleton" />
@@ -157,65 +143,35 @@ function AIRecipeLoading() {
   );
 }
 
-type Tab = "ai" | "mfds";
-
-function TabButton({
-  active,
-  onClick,
-  label,
-  count,
-}: {
-  active: boolean;
-  onClick: () => void;
-  label: string;
-  count: number | null;
-}) {
+function Notice({ emoji, title, desc }: { emoji: string; title: string; desc: string }) {
   return (
-    <button
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={`flex-1 md:flex-none px-4 py-2.5 rounded-xl text-sm font-bold transition ${
-        active
-          ? "bg-card text-foreground shadow-sm"
-          : "text-muted-foreground hover:text-foreground"
-      }`}
-    >
-      {label}
-      {count !== null && (
-        <span
-          className={`ml-1.5 text-xs px-1.5 py-0.5 rounded-full ${
-            active ? "bg-tag-bg text-tag-text" : "bg-border text-muted-foreground"
-          }`}
-        >
-          {count}
-        </span>
-      )}
-    </button>
+    <div className="text-center py-8 px-4 bg-muted rounded-2xl">
+      <p className="text-3xl mb-2">{emoji}</p>
+      <p className="font-medium">{title}</p>
+      <p className="text-sm text-muted-foreground mt-1">{desc}</p>
+    </div>
   );
 }
 
-function EmptyState({ emoji, title, desc }: { emoji: string; title: string; desc: string }) {
+function SectionTitle({ title, count, desc }: { title: string; count?: number | null; desc: string }) {
   return (
-    <div className="text-center py-20">
-      <p className="text-4xl mb-4">{emoji}</p>
-      <p className="text-lg font-medium">{title}</p>
-      <p className="text-sm text-muted-foreground mt-1">{desc}</p>
-      <Link
-        href="/"
-        className="inline-block mt-6 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-medium hover:bg-primary/90 transition"
-      >
-        다시 검색하기
-      </Link>
+    <div className="mb-4">
+      <h2 className="text-lg font-bold flex items-center gap-2">
+        {title}
+        {count !== null && count !== undefined && (
+          <span className="text-xs px-2 py-0.5 bg-tag-bg text-tag-text rounded-full">
+            {count}
+          </span>
+        )}
+      </h2>
+      <p className="text-xs text-muted-foreground mt-1">{desc}</p>
     </div>
   );
 }
 
 function RecipeResults() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const ingredientsParam = searchParams.get("ingredients") || "";
-  const tab: Tab = searchParams.get("tab") === "mfds" ? "mfds" : "ai";
   const userIngredients = ingredientsParam
     .split(",")
     .map((s) => s.trim())
@@ -231,13 +187,6 @@ function RecipeResults() {
   const [mfdsTotal, setMfdsTotal] = useState<number | null>(null);
   const [mfdsLoading, setMfdsLoading] = useState(true);
   const [mfdsError, setMfdsError] = useState(false);
-
-  function selectTab(next: Tab) {
-    const params = new URLSearchParams(searchParams.toString());
-    if (next === "ai") params.delete("tab");
-    else params.set("tab", next);
-    router.replace(`/recipes?${params.toString()}`, { scroll: false });
-  }
 
   // 식약처 레시피 (DB 검색 — AI 사용 횟수와 무관)
   useEffect(() => {
@@ -300,14 +249,13 @@ function RecipeResults() {
         try {
           stillPending = sessionStorage.getItem(pendingKey) !== null;
         } catch {}
-        // 레시피가 먼저 저장되고 사진은 나중에 붙으므로, 진행 표시가 사라질 때까지 갱신
-        if (result) applyCache(result);
-        if (!stillPending || Date.now() - pendingSince >= 90_000) {
+        if (result) {
           clearInterval(timer);
-          if (!result) {
-            setError("레시피를 만들지 못했어요. 다시 시도해주세요.");
-            setLoading(false);
-          }
+          applyCache(result);
+        } else if (!stillPending || Date.now() - pendingSince >= 90_000) {
+          clearInterval(timer);
+          setError("레시피를 만들지 못했어요. 다시 시도해주세요.");
+          setLoading(false);
         }
       }, 1000);
       return () => clearInterval(timer);
@@ -344,31 +292,9 @@ function RecipeResults() {
         const left = typeof data.remaining === "number" ? data.remaining : null;
         setRecipes(recipes);
         setRemaining(left);
+        recipes.forEach(saveRecipeToSession);
         try {
           sessionStorage.setItem(cacheKey, JSON.stringify({ recipes, remaining: left }));
-        } catch {}
-
-        const withImages = await Promise.all(
-          recipes.map(async (r) => {
-            try {
-              const imgRes = await fetch(
-                `/api/unsplash?q=${encodeURIComponent(r.name)}`,
-              );
-              const img = await imgRes.json();
-              if (img.imageUrl) {
-                return { ...r, image_url: img.imageUrl, image_credit: img.credit };
-              }
-            } catch {}
-            return r;
-          }),
-        );
-        setRecipes(withImages);
-        withImages.forEach(saveRecipeToSession);
-        try {
-          sessionStorage.setItem(
-            cacheKey,
-            JSON.stringify({ recipes: withImages, remaining: left }),
-          );
         } catch {}
       })
       .catch((e) => setError(e.message))
@@ -406,12 +332,11 @@ function RecipeResults() {
           <h1 className="text-xl md:text-2xl font-bold">추천 레시피</h1>
           <p className="text-sm text-muted-foreground">
             {userIngredients.length}개 재료로 찾은 레시피
-            {remaining !== null && ` · AI 오늘 남은 횟수 ${remaining}회`}
           </p>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-5">
+      <div className="flex flex-wrap gap-2 mb-8">
         {userIngredients.map((item) => (
           <span
             key={item}
@@ -422,115 +347,94 @@ function RecipeResults() {
         ))}
       </div>
 
-      <div
-        role="tablist"
-        aria-label="레시피 종류"
-        className="flex gap-1 p-1 mb-6 bg-muted rounded-2xl md:inline-flex"
-      >
-        <TabButton
-          active={tab === "ai"}
-          onClick={() => selectTab("ai")}
-          label="✨ AI 추천"
-          count={loading || error ? null : recipes.length}
+      <section aria-label="식약처 레시피" className="mb-10">
+        <SectionTitle
+          title="📖 식약처 레시피"
+          count={mfdsLoading || mfdsError ? null : mfdsTotal}
+          desc={`식품의약품안전처 레시피 중 재료 일치율 50% 이상 (기본 양념 제외)${
+            mfdsTotal !== null && mfdsTotal > mfdsRecipes.length
+              ? ` · 상위 ${mfdsRecipes.length}개`
+              : ""
+          }`}
         />
-        <TabButton
-          active={tab === "mfds"}
-          onClick={() => selectTab("mfds")}
-          label="📖 식약처 레시피"
-          count={mfdsLoading ? null : mfdsTotal}
-        />
-      </div>
-
-      {tab === "ai" ? (
-        <section role="tabpanel" aria-label="AI 추천 레시피">
-          <p className="text-xs text-muted-foreground mb-4">
-            AI(Claude)가 가진 재료에 맞춰 새로 만든 레시피예요
-          </p>
-          {loading ? (
-            <AIRecipeLoading />
-          ) : error ? (
-            <div className="text-center py-20">
-              <p className="text-4xl mb-4">{limitReached ? "⏳" : "⚠️"}</p>
-              <p className="text-lg font-medium">
-                {limitReached
-                  ? "오늘 AI 사용 횟수를 모두 썼어요"
-                  : "레시피를 만들지 못했어요"}
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">{error}</p>
-              {limitReached ? (
-                <button
-                  onClick={() => selectTab("mfds")}
-                  className="inline-block mt-6 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-medium hover:bg-primary/90 transition"
-                >
-                  식약처 레시피 보기
-                </button>
-              ) : (
-                <button
-                  onClick={() => window.location.reload()}
-                  className="inline-block mt-6 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-medium hover:bg-primary/90 transition"
-                >
-                  다시 시도
-                </button>
-              )}
-            </div>
-          ) : recipes.length === 0 ? (
-            <EmptyState
-              emoji="🥲"
-              title="레시피를 만들지 못했어요"
-              desc="다른 재료를 추가해 보세요"
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {recipes.map((recipe) => (
-                <AIRecipeCard key={recipe.id} recipe={recipe} />
-              ))}
-            </div>
-          )}
-        </section>
-      ) : (
-        <section role="tabpanel" aria-label="식약처 레시피">
-          <p className="text-xs text-muted-foreground mb-4">
-            식품의약품안전처 조리식품 레시피 DB에서 재료가 많이 겹치는 순으로 보여드려요
-            {mfdsTotal !== null &&
-              mfdsTotal > mfdsRecipes.length &&
-              ` (상위 ${mfdsRecipes.length}개)`}
-          </p>
-          {mfdsLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-hidden>
-              {[0, 1].map((i) => (
-                <div
-                  key={i}
-                  className="bg-card rounded-2xl border border-border overflow-hidden"
-                >
-                  <div className="h-40 md:h-48 skeleton" />
-                  <div className="p-4 space-y-3">
-                    <div className="h-5 w-2/3 rounded skeleton" />
-                    <div className="h-4 w-1/2 rounded skeleton" />
-                  </div>
+        {mfdsLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-hidden>
+            {[0, 1].map((i) => (
+              <div
+                key={i}
+                className="bg-card rounded-2xl border border-border overflow-hidden"
+              >
+                <div className="h-40 md:h-48 skeleton" />
+                <div className="p-4 space-y-3">
+                  <div className="h-5 w-2/3 rounded skeleton" />
+                  <div className="h-4 w-1/2 rounded skeleton" />
                 </div>
-              ))}
-            </div>
-          ) : mfdsError ? (
-            <EmptyState
-              emoji="⚠️"
-              title="레시피를 불러오지 못했어요"
-              desc="잠시 후 다시 시도해주세요"
-            />
-          ) : mfdsRecipes.length === 0 ? (
-            <EmptyState
-              emoji="🔍"
-              title="일치하는 레시피가 없어요"
-              desc="재료 이름을 바꾸거나 더 추가해 보세요"
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {mfdsRecipes.map((recipe) => (
-                <RecipeCard key={recipe.id} recipe={recipe} />
-              ))}
-            </div>
-          )}
-        </section>
-      )}
+              </div>
+            ))}
+          </div>
+        ) : mfdsError ? (
+          <Notice
+            emoji="⚠️"
+            title="레시피를 불러오지 못했어요"
+            desc="잠시 후 다시 시도해주세요"
+          />
+        ) : mfdsRecipes.length === 0 ? (
+          <Notice
+            emoji="🔍"
+            title="50% 이상 일치하는 레시피가 없어요"
+            desc="재료를 더 추가하면 찾을 확률이 높아져요. 아래 AI 추천도 확인해 보세요"
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {mfdsRecipes.map((recipe) => (
+              <RecipeCard key={recipe.id} recipe={recipe} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section aria-label="AI 추천 레시피">
+        <SectionTitle
+          title="✨ AI 추천 레시피"
+          count={loading || error ? null : recipes.length}
+          desc={`AI(Claude)가 가진 재료에 맞춰 새로 만든 레시피예요${
+            remaining !== null ? ` · 오늘 남은 횟수 ${remaining}회` : ""
+          }`}
+        />
+        {loading ? (
+          <AIRecipeLoading />
+        ) : error ? (
+          <div className="text-center py-8 px-4 bg-muted rounded-2xl">
+            <p className="text-3xl mb-2">{limitReached ? "⏳" : "⚠️"}</p>
+            <p className="font-medium">
+              {limitReached
+                ? "오늘 AI 사용 횟수를 모두 썼어요"
+                : "레시피를 만들지 못했어요"}
+            </p>
+            <p className="text-sm text-muted-foreground mt-1">{error}</p>
+            {!limitReached && (
+              <button
+                onClick={() => window.location.reload()}
+                className="inline-block mt-4 px-5 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-medium hover:bg-primary/90 transition"
+              >
+                다시 시도
+              </button>
+            )}
+          </div>
+        ) : recipes.length === 0 ? (
+          <Notice
+            emoji="🥲"
+            title="레시피를 만들지 못했어요"
+            desc="다른 재료를 추가해 보세요"
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {recipes.map((recipe) => (
+              <AIRecipeCard key={recipe.id} recipe={recipe} />
+            ))}
+          </div>
+        )}
+      </section>
     </main>
   );
 }

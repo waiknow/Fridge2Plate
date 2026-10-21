@@ -6,6 +6,7 @@ import { cleanIngredients, matchRecipes } from "@/lib/match";
 const PAGE_SIZE = 500;
 const CACHE_TTL_MS = 60 * 60 * 1000;
 const MAX_RESULTS = 30;
+const MIN_MATCH_RATE = 50;
 
 // 식약처 레시피(약 1,200개)는 거의 바뀌지 않으므로 서버 메모리에 1시간 보관
 let cache: { recipes: RecipeSummary[]; loadedAt: number } | null = null;
@@ -60,7 +61,9 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const matched = matchRecipes(recipes, userIngredients);
+  const matched = matchRecipes(recipes, userIngredients).filter(
+    (r) => r.match_rate >= MIN_MATCH_RATE,
+  );
   return NextResponse.json({
     recipes: matched.slice(0, MAX_RESULTS),
     total: matched.length,

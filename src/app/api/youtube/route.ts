@@ -29,6 +29,9 @@ export async function GET(request: NextRequest) {
   searchUrl.searchParams.set("part", "snippet");
   searchUrl.searchParams.set("q", `${query} 레시피 만들기`);
   searchUrl.searchParams.set("type", "video");
+  // 다른 사이트 재생이 금지된 영상은 임베드에서 "재생할 수 없음"으로 보이므로 제외
+  searchUrl.searchParams.set("videoEmbeddable", "true");
+  searchUrl.searchParams.set("videoSyndicated", "true");
   searchUrl.searchParams.set("maxResults", "1");
   searchUrl.searchParams.set("key", apiKey);
 

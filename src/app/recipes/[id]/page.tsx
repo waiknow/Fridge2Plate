@@ -80,34 +80,6 @@ function AIRecipeDetail({ id }: { id: string }) {
         <h1 className="text-xl md:text-2xl font-bold">{recipe.name}</h1>
       </div>
 
-      <div className="w-full bg-muted rounded-2xl overflow-hidden flex items-center justify-center mb-6">
-        {recipe.image_url ? (
-          <div className="w-full">
-            <img
-              src={recipe.image_url}
-              alt={recipe.name}
-              className="w-full h-48 md:h-64 object-cover"
-            />
-            {recipe.image_credit && (
-              <p className="text-xs text-muted-foreground text-right px-3 py-1">
-                출처:{" "}
-                <a
-                  href={recipe.image_credit.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline"
-                >
-                  {recipe.image_credit.name}
-                </a>
-              </p>
-            )}
-          </div>
-        ) : (
-          <div className="py-8">
-            <span className="text-6xl">🍽️</span>
-          </div>
-        )}
-      </div>
 
       <p className="text-muted-foreground mb-4">{recipe.description}</p>
 

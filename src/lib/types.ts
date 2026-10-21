@@ -63,8 +63,6 @@ export interface AIRecipe {
   ingredients: AIIngredient[];
   steps: string[];
   tip: string;
-  image_url?: string;
-  image_credit?: { name: string; link: string };
 }
 
 export interface AIIngredient {

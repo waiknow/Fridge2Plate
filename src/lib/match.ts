@@ -1,22 +1,49 @@
-import { Ingredient, MatchedRecipe, RecipeSummary } from "./types";
+import type { Ingredient, MatchedRecipe, RecipeSummary } from "./types";
 
-// 원본 데이터에 섞인 소제목("●양념장 :", "●멸치육수 : 국물용 멸치") 정리
-// 소제목만 있으면 제외하고, 뒤에 재료가 붙어 있으면 재료 부분만 남김
+// 집에 늘 있다고 보는 기본 양념 — 일치율 계산에서 제외 (AI 레시피 생성과 같은 가정)
+const BASIC_SEASONING =
+  /^(소금|설탕|물|간장|진간장|국간장|식용유|올리브유|참기름|들기름|후춧가루|후추|깨|참깨|통깨|다진 ?마늘|마늘|대파|파|쪽파|고춧가루|고추장|된장|식초|맛술|청주|물엿|올리고당|꿀|버터|전분|녹말가루|밀가루)/;
+
+// 같은 재료의 다른 이름 (식약처 데이터는 "달걀", 사용자는 "계란"으로 입력하는 경우 등)
+const SYNONYMS: string[][] = [
+  ["계란", "달걀"],
+  ["소고기", "쇠고기"],
+  ["돼지고기", "돈육"],
+  ["닭고기", "닭"],
+];
+
+function expand(ingredient: string) {
+  const group = SYNONYMS.find((g) => g.some((n) => ingredient.includes(n)));
+  return group ? [ingredient, ...group] : [ingredient];
+}
+
+// 원본 데이터에 섞인 소제목·기호 정리 (DB 원본은 그대로 두고 화면에 보낼 때만 정리)
+// 예: "●양념장 :" → 제외, "- 주재료 : 돼지고기 목심" → "돼지고기 목심",
+//     "• [추가 재료] 감자(" → "감자", "소스 : 마요네즈" → "마요네즈"
+export function cleanIngredientName(raw: string): string {
+  let name = raw.replace(/^[\s●•\-·*▶◎○■□※]+/, "");
+  name = name.replace(/^(\[[^\]]*\]\s*)+/, "");
+  if (name.includes(":")) name = name.slice(name.indexOf(":") + 1);
+  // 닫히지 않은 괄호 "고등어(" → "고등어"
+  const open = name.lastIndexOf("(");
+  if (open !== -1 && name.indexOf(")", open) === -1) name = name.slice(0, open);
+  return name.trim();
+}
+
 export function cleanIngredients(ingredients: Ingredient[]): Ingredient[] {
   return ingredients.flatMap((i) => {
-    if (!i.name.startsWith("●")) return [i];
-    const rest = i.name.includes(":")
-      ? i.name.slice(i.name.indexOf(":") + 1).trim()
-      : "";
-    return rest ? [{ ...i, name: rest }] : [];
+    const name = cleanIngredientName(i.name);
+    return name ? [{ ...i, name }] : [];
   });
 }
 
 export function isOwned(name: string, userIngredients: string[]) {
-  return userIngredients.some((u) => name.includes(u) || u.includes(name));
+  return userIngredients
+    .flatMap(expand)
+    .some((u) => name.includes(u) || u.includes(name));
 }
 
-// 메인 재료 70% + 양념 30% 가중치로 일치율 계산
+// 일치율 = 기본 양념을 뺀 "장 봐야 하는 재료" 중 가진 재료의 비율
 export function matchRecipes(
   recipes: RecipeSummary[],
   userIngredients: string[],
@@ -24,29 +51,26 @@ export function matchRecipes(
   const normalized = userIngredients.map((i) => i.trim().toLowerCase());
 
   return recipes
-    .map(({ ingredients, ...recipe }) => {
-      const main = ingredients.filter((i) => i.type === "main");
-      const sauce = ingredients.filter((i) => i.type === "sauce");
+    .flatMap(({ ingredients, ...recipe }) => {
       const owned = (i: Ingredient) => isOwned(i.name, normalized);
+      const needed = ingredients.filter((i) => !BASIC_SEASONING.test(i.name));
+      const ownedNeeded = needed.filter(owned);
 
-      const matchedMain = main.filter(owned);
-      const matchedSauce = sauce.filter(owned);
+      // 가진 재료가 하나도 안 들어간 레시피는 제외
+      if (ownedNeeded.length === 0) return [];
 
-      const mainRate = main.length > 0 ? matchedMain.length / main.length : 1;
-      const sauceRate =
-        sauce.length > 0 ? matchedSauce.length / sauce.length : 1;
+      const missing = (type: Ingredient["type"]) =>
+        ingredients.filter((i) => i.type === type && !owned(i)).map((i) => i.name);
 
-      return {
-        ...recipe,
-        match_rate: Math.round((mainRate * 0.7 + sauceRate * 0.3) * 100),
-        matched_ingredients: [...matchedMain, ...matchedSauce].map(
-          (i) => i.name,
-        ),
-        missing_main: main.filter((i) => !owned(i)).map((i) => i.name),
-        missing_sauce: sauce.filter((i) => !owned(i)).map((i) => i.name),
-      };
+      return [
+        {
+          ...recipe,
+          match_rate: Math.round((ownedNeeded.length / needed.length) * 100),
+          matched_ingredients: ingredients.filter(owned).map((i) => i.name),
+          missing_main: missing("main"),
+          missing_sauce: missing("sauce"),
+        },
+      ];
     })
-    // 가진 재료가 하나도 안 들어간 레시피는 제외 (양념 없는 레시피가 30%로 잡히던 문제)
-    .filter((r) => r.matched_ingredients.length > 0)
     .sort((a, b) => b.match_rate - a.match_rate);
 }

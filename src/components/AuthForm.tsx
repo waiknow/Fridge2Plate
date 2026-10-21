@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import SocialLogin from "@/components/SocialLogin";
 
 type Mode = "login" | "signup" | "sent";
 
@@ -272,6 +273,8 @@ export default function AuthForm({
             </button>
           )}
         </div>
+
+        <SocialLogin />
       </div>
     </div>
   );

@@ -16,6 +16,8 @@ export default function IngredientInput({
   const [input, setInput] = useState("");
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    // 한글 조합 중 Enter는 조합 완료용으로 한 번 더 발생하므로 무시 ("감자" 입력 시 "자"가 추가되던 문제)
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === "Enter" && input.trim()) {
       e.preventDefault();
       const trimmed = input.trim();
