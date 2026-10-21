@@ -1,6 +1,6 @@
 import { createHmac } from "crypto";
 import { NextRequest } from "next/server";
-import { supabaseAdmin } from "@/lib/supabase-admin";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export const USER_DAILY_LIMIT = 10;
 export const GUEST_DAILY_LIMIT = 3;
@@ -32,7 +32,7 @@ export async function resolveSubject(
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
 
   if (token) {
-    const { data } = await supabaseAdmin.auth.getUser(token);
+    const { data } = await getSupabaseAdmin().auth.getUser(token);
     if (data.user) {
       return { key: `user:${data.user.id}`, limit: USER_DAILY_LIMIT, isGuest: false };
     }
@@ -47,7 +47,7 @@ export async function resolveSubject(
 }
 
 export async function consumeQuota(subject: QuotaSubject): Promise<QuotaResult> {
-  const { data, error } = await supabaseAdmin.rpc("consume_ai_quota", {
+  const { data, error } = await getSupabaseAdmin().rpc("consume_ai_quota", {
     p_subject: subject.key,
     p_limit: subject.limit,
     p_global_limit: GLOBAL_DAILY_LIMIT,
@@ -58,5 +58,5 @@ export async function consumeQuota(subject: QuotaSubject): Promise<QuotaResult> 
 
 // AI 호출이 실패하면 차감한 횟수를 돌려준다
 export async function refundQuota(subject: QuotaSubject) {
-  await supabaseAdmin.rpc("refund_ai_quota", { p_subject: subject.key });
+  await getSupabaseAdmin().rpc("refund_ai_quota", { p_subject: subject.key });
 }

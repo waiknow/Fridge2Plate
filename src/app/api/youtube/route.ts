@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabaseAdmin } from "@/lib/supabase-admin";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 const YOUTUBE_VIDEO_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
 
@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ videoId: null });
   }
 
-  const { data: cached } = await supabaseAdmin
+  const { data: cached } = await getSupabaseAdmin()
     .from("youtube_cache")
     .select("video_id")
     .eq("query", query)
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
   const videoId = data.items?.[0]?.id?.videoId || null;
 
   if (videoId && YOUTUBE_VIDEO_ID_RE.test(videoId)) {
-    await supabaseAdmin
+    await getSupabaseAdmin()
       .from("youtube_cache")
       .upsert({ query, video_id: videoId }, { onConflict: "query" });
   }
