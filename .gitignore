@@ -42,3 +42,6 @@ next-env.d.ts
 
 # 배포용 비밀값 파일
 env.yaml
+
+# 인트로 영상 원본 장면 (용량이 커서 로컬에만 보관)
+media/intro-v3-clips/

@@ -142,7 +142,6 @@ export default function Home() {
             onEnded={handleVideoComplete}
             ref={(el) => {
               if (!el) return;
-              el.playbackRate = 1.4;
               el.muted = false;
               el.play().catch(() => {
                 el.muted = true;
