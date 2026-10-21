@@ -390,6 +390,15 @@ gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.serv
 - 제휴 링크 아님(수익 없음). 쿠팡 파트너스 승인 후 `coupangSearchUrl`만 교체하고 "쿠팡 파트너스 활동의 일환으로 수수료를 제공받습니다" 안내 문구 표시 필요
 - 여러 재료를 한 번에 여는 버튼은 브라우저 팝업 차단 때문에 넣지 않음, 장바구니 바로 담기는 쿠팡이 외부 기능을 제공하지 않아 불가
 
+### 6-10. 방송 셰프 레시피 영상 (로컬 확인 완료, **미배포**)
+
+- 결과 화면 맨 아래 "📺 방송 셰프 레시피 영상": 흑백요리사·냉장고를 부탁해 **공식 유튜브 채널** 영상만 (`src/app/api/tv-recipes/route.ts`, `src/components/TvRecipeVideos.tsx`)
+  - 허용 채널: JTBC Entertainment, JTBC Voyage (냉장고를 부탁해) / Netflix Korea, Netflix K-Content (흑백요리사). 비슷한 이름의 비공식 채널 제외
+  - 제목에 입력한 재료(동의어 포함)가 들어간 영상만 → 조회수 순 최대 4개. "호평"은 근거 데이터가 없어 조회수로 표시
+  - 저작권: 내용을 복사하지 않고 YouTube 임베드로만 재생
+- 재료 조합별 결과 7일 캐시 (`tv_video_cache`, 서버 전용) — 새 조합 1회에 YouTube 검색 2번(200 units), 하루 무료 한도로 새 조합 약 50개
+- 한계: 넷플릭스 채널은 영상 제목에 재료명을 거의 쓰지 않아 흑백요리사 영상은 시험한 재료에서 0개 → 현재는 대부분 냉장고를 부탁해 영상
+
 ---
 
 ## 부록: 다시 배포할 때

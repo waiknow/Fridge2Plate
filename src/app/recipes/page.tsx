@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { AIRecipe, MatchedRecipe } from "@/lib/types";
 import RecipeCard from "@/components/RecipeCard";
+import TvRecipeVideos from "@/components/TvRecipeVideos";
 import { supabase } from "@/lib/supabase";
 
 function saveRecipeToSession(recipe: AIRecipe) {
@@ -456,6 +457,8 @@ function RecipeResults() {
           </div>
         )}
       </section>
+
+      <TvRecipeVideos ingredients={userIngredients} />
 
       <div className="mt-12 text-center">
         <Link
