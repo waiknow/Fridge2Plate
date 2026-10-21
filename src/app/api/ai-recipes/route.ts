@@ -7,6 +7,7 @@ import {
   GUEST_DAILY_LIMIT,
   USER_DAILY_LIMIT,
 } from "@/lib/ai-quota";
+import { logAiRequest } from "@/lib/ai-log";
 
 const anthropic = new Anthropic();
 
@@ -90,6 +91,7 @@ const SYSTEM_PROMPT = `당신은 한국 가정식 요리 전문가입니다.
 owned가 true인 재료는 사용자가 가지고 있는 재료, false는 기본 양념이나 추가로 필요한 재료입니다.`;
 
 export async function POST(request: NextRequest) {
+  const startedAt = Date.now();
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
@@ -102,6 +104,7 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json();
   } catch {
+    logAiRequest({ outcome: "invalid_input", startedAt });
     return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
   }
 
@@ -114,12 +117,18 @@ export async function POST(request: NextRequest) {
     : [];
 
   if (ingredients.length === 0) {
+    logAiRequest({ outcome: "invalid_input", startedAt, ingredientCount: 0 });
     return NextResponse.json({ error: "재료를 입력해주세요." }, { status: 400 });
   }
   if (
     ingredients.length > MAX_INGREDIENTS ||
     ingredients.some((i) => i.length > MAX_INGREDIENT_LENGTH)
   ) {
+    logAiRequest({
+      outcome: "invalid_input",
+      startedAt,
+      ingredientCount: ingredients.length,
+    });
     return NextResponse.json(
       {
         error: `재료는 ${MAX_INGREDIENTS}개까지, 각 ${MAX_INGREDIENT_LENGTH}자 이내로 입력해주세요.`,
@@ -129,10 +138,17 @@ export async function POST(request: NextRequest) {
   }
 
   const subject = await resolveSubject(request);
+  const logBase = {
+    startedAt,
+    subjectKey: subject.key,
+    isGuest: subject.isGuest,
+    ingredientCount: ingredients.length,
+  };
   let quota;
   try {
     quota = await consumeQuota(subject);
   } catch {
+    logAiRequest({ ...logBase, outcome: "quota_error" });
     return NextResponse.json(
       { error: "사용량 확인 중 오류가 발생했습니다." },
       { status: 500 },
@@ -146,6 +162,10 @@ export async function POST(request: NextRequest) {
         : subject.isGuest
           ? `둘러보기는 하루 ${GUEST_DAILY_LIMIT}회까지예요. 로그인하면 하루 ${USER_DAILY_LIMIT}회까지 이용할 수 있어요.`
           : `AI 레시피는 하루 ${USER_DAILY_LIMIT}회까지 이용할 수 있어요. 내일 다시 이용해주세요.`;
+    logAiRequest({
+      ...logBase,
+      outcome: quota.reason === "global" ? "limit_global" : "limit_user",
+    });
     return NextResponse.json(
       { error, limitReached: true, isGuest: subject.isGuest },
       { status: 429 },
@@ -168,8 +188,17 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    const usageLog = {
+      ...logBase,
+      remaining: quota.remaining,
+      model: response.model,
+      inputTokens: response.usage.input_tokens,
+      outputTokens: response.usage.output_tokens,
+    };
+
     if (response.stop_reason === "refusal") {
       await refundQuota(subject);
+      logAiRequest({ ...usageLog, outcome: "refusal" });
       return NextResponse.json(
         { error: "AI가 이 요청에 대한 레시피 생성을 거절했습니다." },
         { status: 500 },
@@ -179,6 +208,7 @@ export async function POST(request: NextRequest) {
     const content = response.content.find((b) => b.type === "text")?.text;
     if (!content) {
       await refundQuota(subject);
+      logAiRequest({ ...usageLog, outcome: "empty_response" });
       return NextResponse.json(
         { error: "AI 응답을 받지 못했습니다." },
         { status: 500 },
@@ -193,9 +223,15 @@ export async function POST(request: NextRequest) {
       }),
     );
 
+    logAiRequest({ ...usageLog, outcome: "success" });
     return NextResponse.json({ recipes, remaining: quota.remaining });
   } catch (e) {
     await refundQuota(subject).catch(() => {});
+    logAiRequest({
+      ...logBase,
+      outcome: "error",
+      errorName: e instanceof Error ? e.name : "Unknown",
+    });
     const message = e instanceof SyntaxError
       ? "AI 응답 파싱에 실패했습니다."
       : "레시피 생성 중 오류가 발생했습니다.";
