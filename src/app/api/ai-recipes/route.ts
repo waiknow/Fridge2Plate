@@ -1,9 +1,54 @@
 import { NextRequest, NextResponse } from "next/server";
-import OpenAI from "openai";
+import Anthropic from "@anthropic-ai/sdk";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+const anthropic = new Anthropic();
+
+const RECIPES_SCHEMA = {
+  type: "object",
+  properties: {
+    recipes: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          name: { type: "string" },
+          description: { type: "string" },
+          difficulty: { type: "string", enum: ["쉬움", "보통", "어려움"] },
+          cooking_time: { type: "string" },
+          servings: { type: "string" },
+          ingredients: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                name: { type: "string" },
+                amount: { type: "string" },
+                owned: { type: "boolean" },
+              },
+              required: ["name", "amount", "owned"],
+              additionalProperties: false,
+            },
+          },
+          steps: { type: "array", items: { type: "string" } },
+          tip: { type: "string" },
+        },
+        required: [
+          "name",
+          "description",
+          "difficulty",
+          "cooking_time",
+          "servings",
+          "ingredients",
+          "steps",
+          "tip",
+        ],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["recipes"],
+  additionalProperties: false,
+};
 
 const SYSTEM_PROMPT = `당신은 한국 가정식 요리 전문가입니다.
 사용자가 냉장고에 있는 재료를 알려주면, 그 재료로 만들 수 있는 한국 가정식 레시피 3개를 추천해주세요.
@@ -35,10 +80,10 @@ const SYSTEM_PROMPT = `당신은 한국 가정식 요리 전문가입니다.
 owned가 true인 재료는 사용자가 가지고 있는 재료, false는 기본 양념이나 추가로 필요한 재료입니다.`;
 
 export async function POST(request: NextRequest) {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
-      { error: "OpenAI API 키가 설정되지 않았습니다." },
+      { error: "Claude API 키가 설정되지 않았습니다." },
       { status: 500 },
     );
   }
@@ -55,17 +100,27 @@ export async function POST(request: NextRequest) {
 
     const userMessage = `냉장고에 있는 재료: ${ingredients.join(", ")}`;
 
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: userMessage },
-      ],
-      temperature: 0.8,
-      max_tokens: 2000,
+    const response = await anthropic.beta.messages.create({
+      model: "claude-opus-5-5",
+      max_tokens: 16000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: SYSTEM_PROMPT,
+      messages: [{ role: "user", content: userMessage }],
+      output_config: {
+        effort: "low",
+        format: { type: "json_schema", schema: RECIPES_SCHEMA },
+      },
     });
 
-    const content = completion.choices[0]?.message?.content;
+    if (response.stop_reason === "refusal") {
+      return NextResponse.json(
+        { error: "AI가 이 요청에 대한 레시피 생성을 거절했습니다." },
+        { status: 500 },
+      );
+    }
+
+    const content = response.content.find((b) => b.type === "text")?.text;
     if (!content) {
       return NextResponse.json(
         { error: "AI 응답을 받지 못했습니다." },
