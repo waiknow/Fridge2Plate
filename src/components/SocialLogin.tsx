@@ -47,7 +47,7 @@ export default function SocialLogin() {
   async function signIn(p: SocialProvider) {
     setMessage("");
     if (!isEnabled(p)) {
-      setMessage(`${p.label} 로그인은 준비 중이에요. 이메일로 로그인해주세요.`);
+      setMessage(`${p.label} 로그인은 준비 중이에요. 다른 방법으로 로그인해주세요.`);
       return;
     }
     const { error } = await supabase.auth.signInWithOAuth({

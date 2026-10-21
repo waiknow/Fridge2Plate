@@ -160,7 +160,7 @@ export async function POST(request: NextRequest) {
       quota.reason === "global"
         ? "오늘 서비스 전체 AI 사용량이 모두 소진되었어요. 내일 다시 이용해주세요."
         : subject.isGuest
-          ? `둘러보기는 하루 ${GUEST_DAILY_LIMIT}회까지예요. 로그인하면 하루 ${USER_DAILY_LIMIT}회까지 이용할 수 있어요.`
+          ? `체험판은 하루 ${GUEST_DAILY_LIMIT}회까지예요. 로그인하면 하루 ${USER_DAILY_LIMIT}회까지 이용할 수 있어요.`
           : `AI 레시피는 하루 ${USER_DAILY_LIMIT}회까지 이용할 수 있어요. 내일 다시 이용해주세요.`;
     logAiRequest({
       ...logBase,

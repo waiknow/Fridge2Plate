@@ -306,13 +306,15 @@ function RecipeResults() {
       });
   }, [ingredientsParam]);
 
+  const editHref = `/?ingredients=${encodeURIComponent(ingredientsParam)}`;
+
   return (
     <main className="flex-1 max-w-4xl mx-auto w-full px-4 py-6">
       <div className="flex items-center gap-3 mb-6">
         <Link
-          href="/"
+          href={editHref}
           className="p-2 rounded-xl hover:bg-muted transition"
-          aria-label="뒤로가기"
+          aria-label="재료 입력으로 돌아가기"
         >
           <svg
             className="w-5 h-5"
@@ -336,7 +338,7 @@ function RecipeResults() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-8">
+      <div className="flex flex-wrap items-center gap-2 mb-8">
         {userIngredients.map((item) => (
           <span
             key={item}
@@ -345,6 +347,12 @@ function RecipeResults() {
             {item}
           </span>
         ))}
+        <Link
+          href={editHref}
+          className="text-xs px-3 py-1 rounded-full border border-primary text-primary font-medium hover:bg-primary hover:text-primary-foreground transition"
+        >
+          ✏️ 재료 수정
+        </Link>
       </div>
 
       <section aria-label="식약처 레시피" className="mb-10">
@@ -435,6 +443,15 @@ function RecipeResults() {
           </div>
         )}
       </section>
+
+      <div className="mt-12 text-center">
+        <Link
+          href={editHref}
+          className="inline-block px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold hover:bg-primary/90 transition shadow-lg shadow-primary/20"
+        >
+          재료 바꿔서 다시 찾기
+        </Link>
+      </div>
     </main>
   );
 }

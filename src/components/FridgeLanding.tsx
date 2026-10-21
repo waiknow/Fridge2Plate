@@ -5,10 +5,12 @@ import Image from "next/image";
 
 export default function FridgeLanding({
   children,
+  initialOpen = false,
 }: {
   children: React.ReactNode;
+  initialOpen?: boolean;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(initialOpen);
 
   if (isOpen) {
     return (

@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export const USER_DAILY_LIMIT = 10;
-export const GUEST_DAILY_LIMIT = 3;
+export const GUEST_DAILY_LIMIT = 2;
 
 // 서비스 전체 하루 상한 — Sonnet 5.5 기준 1회 약 0.02달러 × 15회 × 30일 ≈ 9달러 (30일 10달러 상한)
 const GLOBAL_DAILY_LIMIT = Number(process.env.AI_GLOBAL_DAILY_LIMIT) || 15;

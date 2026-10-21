@@ -11,7 +11,7 @@ import IngredientInput from "@/components/IngredientInput";
 
 type Phase = "loading" | "video" | "splash" | "auth" | "main";
 
-const GUEST_MAX_SEARCHES = 3;
+const GUEST_MAX_SEARCHES = 2;
 
 // 손님 검색 횟수는 하루 단위 (실제 제한은 서버에서 IP 기준으로 다시 확인)
 function todayKey() {
@@ -32,9 +32,21 @@ export default function Home() {
   const [guestSearchCount, setGuestSearchCount] = useState(0);
   const [guestLimitReached, setGuestLimitReached] = useState(false);
   const [ingredients, setIngredients] = useState<string[]>([]);
+  // 레시피 결과 화면에서 "재료 다시 입력"으로 돌아온 경우 (/?ingredients=...)
+  const [returning, setReturning] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
+    const prefill = (new URLSearchParams(window.location.search).get("ingredients") || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (prefill.length > 0) {
+      setIngredients(prefill);
+      setReturning(true);
+      window.history.replaceState(null, "", "/");
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         setPhase("main");
@@ -46,6 +58,10 @@ export default function Home() {
           setIsGuest(true);
           setGuestSearchCount(count);
           setPhase("main");
+        } else if (guestUsed && prefill.length > 0) {
+          // 체험판 횟수를 다 쓰고 돌아온 경우: 인트로 없이 로그인 안내로
+          setGuestLimitReached(true);
+          setPhase("auth");
         } else {
           setPhase("video");
         }
@@ -166,7 +182,7 @@ export default function Home() {
             {isGuest ? (
               <div className="flex items-center gap-3">
                 <span className="text-xs text-muted-foreground">
-                  남은 검색 {guestRemaining}회
+                  체험판 · 남은 횟수 {guestRemaining}회
                 </span>
                 <button
                   onClick={handleGuestExit}
@@ -185,7 +201,7 @@ export default function Home() {
             )}
           </div>
 
-          <FridgeLanding>
+          <FridgeLanding initialOpen={returning}>
             <div className="space-y-6">
               <div className="text-center">
                 <h2 className="text-2xl md:text-3xl font-bold">
@@ -215,6 +231,7 @@ export default function Home() {
               {ingredients.length > 0 && (
                 <p className="text-center text-sm text-muted-foreground">
                   {ingredients.length}개 재료로 만들 수 있는 레시피를 찾아볼게요
+                  {returning && " · 재료를 추가하거나 ×로 빼 보세요"}
                 </p>
               )}
             </div>
