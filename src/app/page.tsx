@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import IntroSplash from "@/components/IntroSplash";
 import AuthForm from "@/components/AuthForm";
@@ -191,12 +192,20 @@ export default function Home() {
                 </button>
               </div>
             ) : (
-              <button
-                onClick={handleSignOut}
-                className="text-sm text-muted-foreground hover:text-foreground transition"
-              >
-                로그아웃
-              </button>
+              <div className="flex items-center gap-4">
+                <Link
+                  href="/history"
+                  className="text-sm text-primary hover:text-primary/80 font-medium transition"
+                >
+                  📋 내 기록
+                </Link>
+                <button
+                  onClick={handleSignOut}
+                  className="text-sm text-muted-foreground hover:text-foreground transition"
+                >
+                  로그아웃
+                </button>
+              </div>
             )}
           </div>
 

@@ -187,6 +187,11 @@ function RecipeResults() {
   const [mfdsTotal, setMfdsTotal] = useState<number | null>(null);
   const [mfdsLoading, setMfdsLoading] = useState(true);
   const [mfdsError, setMfdsError] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => setLoggedIn(!!session));
+  }, []);
 
   // 식약처 레시피 (DB 검색 — AI 사용 횟수와 무관)
   useEffect(() => {
@@ -330,12 +335,20 @@ function RecipeResults() {
             />
           </svg>
         </Link>
-        <div>
+        <div className="flex-1">
           <h1 className="text-xl md:text-2xl font-bold">추천 레시피</h1>
           <p className="text-sm text-muted-foreground">
             {userIngredients.length}개 재료로 찾은 레시피
           </p>
         </div>
+        {loggedIn && (
+          <Link
+            href="/history"
+            className="text-sm text-primary hover:text-primary/80 font-medium transition flex-shrink-0"
+          >
+            📋 내 기록
+          </Link>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-8">

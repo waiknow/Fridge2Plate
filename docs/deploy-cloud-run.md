@@ -374,6 +374,15 @@ gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.serv
 - 첫 배포(00008)에서 영상 끝에 검은 화면 1.3초가 붙어 있어 잘라내고 재배포(00009)
 - 배포 후 확인: 인트로 9.0초, `/api/unsplash` 404, 식약처 검색(김치·돼지고기·두부 → 3개), 유튜브 재생 가능 영상, 체험판 기기 쿠키 발급(Secure·HttpOnly), Supabase 로그인은 Google만 켜짐
 
+### 6-8. 내 레시피 기록 (로컬 확인 중, **미배포**)
+
+- 로그인 사용자가 레시피 상세 화면을 열면 자동 기록 (식약처·AI 모두, 체험판은 기록 안 함)
+- AI 레시피는 따로 저장되지 않으므로 내용 전체를 `snapshot`에 저장 → 기록에서 다시 열 수 있음
+- 같은 레시피를 다시 보면 새 줄 대신 시간만 갱신 (`user_id, source, recipe_key` 고유)
+- `/history`: 날짜별(오늘·어제·날짜) 목록, 개별 삭제·전체 삭제. 메인 화면·결과 화면에 "📋 내 기록" 링크(로그인 시만)
+- DB: `recipe_history` 테이블 (`supabase/migrations/20261022_recipe_history.sql`, MCP로 적용). RLS로 본인 기록만 조회·추가·수정·삭제, 비로그인(anon) 접근 차단 확인
+- 참고: 사용자 전환을 흉내 내는 RLS 시험 SQL은 MCP에서 확인 필요 명령으로 막혀 실행 못함 → 정책 정의 조회 + 실제 로그인 사용으로 확인
+
 ---
 
 ## 부록: 다시 배포할 때

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AIRecipe } from "@/lib/types";
 import YoutubeEmbed from "@/components/YoutubeEmbed";
 import MfdsRecipeDetail from "@/components/MfdsRecipeDetail";
+import { recordView } from "@/lib/history";
 
 function AIRecipeDetail({ id }: { id: string }) {
 
@@ -19,6 +20,13 @@ function AIRecipeDetail({ id }: { id: string }) {
       if (stored) {
         const parsed = JSON.parse(stored) as AIRecipe;
         setRecipe(parsed);
+        recordView({
+          source: "ai",
+          recipeKey: parsed.id,
+          name: parsed.name,
+          snapshot: { recipe: parsed },
+          ingredients: parsed.ingredients.filter((i) => i.owned).map((i) => i.name),
+        }).catch(() => {});
 
         fetch(`/api/youtube?q=${encodeURIComponent(parsed.name)}`)
           .then((res) => res.json())

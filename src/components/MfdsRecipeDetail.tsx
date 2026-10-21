@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Recipe } from "@/lib/types";
 import { isSafeImageUrl } from "@/lib/safe-image";
 import { isOwned } from "@/lib/match";
+import { recordView } from "@/lib/history";
 import MissingIngredients from "@/components/MissingIngredients";
 import YoutubeEmbed from "@/components/YoutubeEmbed";
 
@@ -26,6 +27,17 @@ export default function MfdsRecipeDetail({ id }: { id: number }) {
       .then((data) => {
         if (data.recipe) {
           setRecipe(data.recipe);
+          recordView({
+            source: "mfds",
+            recipeKey: String(id),
+            name: data.recipe.name,
+            snapshot: {
+              image: data.recipe.image_large,
+              category: data.recipe.category,
+              cooking_method: data.recipe.cooking_method,
+            },
+            ingredients: userIngredients,
+          }).catch(() => {});
           fetch(`/api/youtube?q=${encodeURIComponent(data.recipe.name)}`)
             .then((res) => res.json())
             .then((yt) => setYoutubeVideoId(yt.videoId))
