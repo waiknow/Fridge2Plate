@@ -183,19 +183,44 @@ Service URL: https://fridge2plate-922992771698.us-central1.run.app
 | AI 레시피 `POST /api/ai-recipes` (감자·양파·돼지고기) | 200, 약 20초, 레시피 3개 정상 (돼지고기 감자조림 / 고추장찌개 / 감자채볶음) |
 | 레시피 검색 `GET /api/recipes` | **500 실패** (아래 4-1 참고) |
 
-### 4-1. 레시피 검색 실패: Supabase 프로젝트 주소가 없음
+### 4-1. 레시피 검색 실패 원인 ①: Supabase 프로젝트 일시 정지
 
 - `/api/recipes`가 `{"error":"레시피 검색 중 오류가 발생했습니다."}` 반환
-- Supabase 주소 `irkjisxmewxdatlytukr.supabase.co`가 DNS에서 조회되지 않음 (`NXDOMAIN`). 로컬에서도 같은 결과
-- **배포 문제가 아니라 Supabase 프로젝트 상태 문제**. 무료 플랜 프로젝트가 장기간 미사용으로 일시 정지된 것으로 추정
-- Supabase를 쓰는 로그인 기능과 기존 배포 버전도 같은 영향을 받음
-- 조치: Supabase 대시보드에서 프로젝트 상태 확인 → 일시 정지면 복원(Restore). 복원 후 재배포 없이 바로 동작해야 함 (주소·키가 그대로라면)
+- Supabase 주소 `irkjisxmewxdatlytukr.supabase.co`가 DNS에서 조회되지 않음 (`NXDOMAIN`)
+- 무료 플랜 프로젝트가 장기간 미사용으로 일시 정지된 상태였음
+- 조치: 사용자가 Supabase 대시보드에서 프로젝트 복원(Restore)
 
----
+### 4-2. 레시피 검색 실패 원인 ②: Supabase 키가 실제 키가 아니었음
+
+복원 후에도 500. Supabase에 직접 요청하니 `401 Invalid API key`.
+
+| 파일 | 공개 키 (`NEXT_PUBLIC_SUPABASE_ANON_KEY`) | 서버용 키 (`SUPABASE_SERVICE_ROLE_KEY`) |
+|---|---|---|
+| `.env.local` | 안내 문구(placeholder) | 비어 있음 |
+| `.env.production`, `env.yaml` | `.env.local`에서 복사해 같은 상태 | 같은 상태 |
+
+- 원래 배포 버전은 배포 서비스 쪽 설정에 실제 키가 따로 들어 있었던 것으로 추정
+- 조치:
+  1. 사용자가 Supabase 대시보드 → Project Settings → API Keys에서 anon, service_role 키를 복사해 `.env.local`에 직접 입력
+  2. 키 확인 (값 출력 없이): 두 키 모두 JWT 형식, Supabase 조회 200, 레시피 1,161개 확인
+  3. `.env.production`, `env.yaml`을 `.env.local`에서 다시 생성
+  4. **재배포** (공개 키는 빌드 시점에 코드에 들어가므로 재배포 필수)
+
+> 교훈: `.env.local`에서 배포용 파일을 만들 때, 값이 실제 키 형식인지(길이, `eyJ`로 시작 등) 먼저 확인할 것.
+
+### 4-3. 재배포 후 최종 확인 (12:37 ~ 12:40, 리비전 `fridge2plate-00002-x2w`)
+
+| 확인 항목 | 결과 |
+|---|---|
+| 메인 페이지 `/` | 200 |
+| 레시피 검색 `/api/recipes` (계란·두부) | 200, 약 2초, 55개 |
+| 레시피 상세 API·화면 (`/api/recipes/1954`, `/recipes/1954`) | 200 |
+| AI 레시피 `/api/ai-recipes` (계란·두부) | 200, 약 17초, 3개 |
 
 ## 5. 남은 할 일
 
-- [ ] Supabase 프로젝트 복원 후 `/api/recipes` 재확인
+- [x] Supabase 프로젝트 복원 및 키 교체 후 `/api/recipes` 재확인
+- [ ] `YOUTUBE_API_KEY`(상세 페이지 유튜브 영상), `FOOD_DATA_API_KEY`가 `.env.local`에서 비어 있음 → 실제 키를 넣고 `env.yaml` 재생성 후 재배포
 - [ ] Supabase 대시보드 → Authentication → URL Configuration에 서비스 URL 추가 (로그인 후 돌아올 주소)
 - [ ] (선택) 레시피 적재 API용 `ADMIN_SECRET`, `COOKRCP_API_KEY`를 `env.yaml`에 추가 (코드는 이 이름을 쓰는데 `.env.local`에는 `FOOD_DATA_API_KEY`만 있음)
 
@@ -205,6 +230,7 @@ Service URL: https://fridge2plate-922992771698.us-central1.run.app
 
 코드를 고친 뒤 다시 배포하려면, `deploy/cloud-run` 브랜치에서 3-1의 명령을 그대로 실행하면 됩니다.
 API 활성화와 권한 부여(2-2, 2-4, 3-2)는 처음 한 번만 하면 됩니다.
+`.env.local`의 키를 바꿨다면 `.env.production`(공개값)과 `env.yaml`(서버 비밀값)을 먼저 다시 만들어야 합니다.
 
 ```bash
 git branch                    # deploy/cloud-run 인지 확인
