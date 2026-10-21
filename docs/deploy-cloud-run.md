@@ -242,6 +242,23 @@ gcloud run services update fridge2plate --region us-central1 \
 
 ---
 
+## 6. 기능 수정 배포 기록
+
+### 6-1. UI 개선 (14:20, 리비전 `fridge2plate-00004-cgn`)
+
+| 수정 | 파일 |
+|---|---|
+| 상세 화면 이미지 출처 문구: "Photo by ○○ on Unsplash" → "출처: ○○" (실제 출처는 Google 이미지 검색) | `src/app/recipes/[id]/page.tsx` |
+| 상세 화면 조리 순서에 타임라인 연결선 | `src/app/recipes/[id]/page.tsx` |
+| AI 레시피 로딩 화면: 진행 단계 문구 + 4초마다 바뀌는 요리 팁 + 카드 모양 자리표시(반짝임 효과) | `src/app/recipes/page.tsx`, `src/app/globals.css` |
+| 레시피 카드: 조리시간·인분을 사진 하단에 겹쳐 표시, 설명은 2줄까지 | `src/app/recipes/page.tsx` |
+| 로그인 화면 제목 위 슬로건 "있는 재료로 차리는 한 끼" | `src/components/AuthForm.tsx` |
+
+- 확인: 로컬에서 모바일(390px)·PC(1280px) 화면 캡처, 배포 후 서비스 주소에서 로딩 화면·카드·상세·로그인 화면 확인
+- 참고: `src/app/recipes/page.tsx`, `src/app/recipes/[id]/page.tsx`의 lint 오류 2건(`react-hooks/set-state-in-effect`)은 수정 전부터 있던 것
+
+---
+
 ## 부록: 다시 배포할 때
 
 코드를 고친 뒤 다시 배포하려면, `deploy/cloud-run` 브랜치에서 3-1의 명령을 그대로 실행하면 됩니다.
