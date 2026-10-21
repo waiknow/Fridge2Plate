@@ -91,16 +91,15 @@ function RecipeDetail() {
             />
             {recipe.image_credit && (
               <p className="text-xs text-muted-foreground text-right px-3 py-1">
-                Photo by{" "}
+                출처:{" "}
                 <a
-                  href={`${recipe.image_credit.link}?utm_source=fridge2plate&utm_medium=referral`}
+                  href={recipe.image_credit.link}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline"
                 >
                   {recipe.image_credit.name}
-                </a>{" "}
-                on Unsplash
+                </a>
               </p>
             )}
           </div>
@@ -171,18 +170,25 @@ function RecipeDetail() {
 
       <section className="mb-8">
         <h2 className="text-lg font-bold mb-3">조리 순서</h2>
-        <div className="space-y-4">
+        <ol>
           {recipe.steps.map((step, idx) => (
-            <div key={idx} className="flex gap-4">
-              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">
+            <li key={idx} className="relative flex gap-4 pb-6 last:pb-0">
+              {/* 다음 단계로 이어지는 타임라인 선 */}
+              {idx < recipe.steps.length - 1 && (
+                <span
+                  aria-hidden
+                  className="absolute left-4 top-8 bottom-0 w-0.5 -translate-x-1/2 bg-accent"
+                />
+              )}
+              <div className="relative flex-shrink-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold ring-4 ring-background">
                 {idx + 1}
               </div>
               <div className="flex-1 pt-1">
-                <p className="text-sm md:text-base">{step}</p>
+                <p className="text-sm md:text-base leading-relaxed">{step}</p>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
       {recipe.tip && (

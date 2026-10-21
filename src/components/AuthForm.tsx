@@ -124,6 +124,9 @@ export default function AuthForm({
     <div className="animate-fade-in fixed inset-0 z-10 flex flex-col items-center justify-center px-4">
       <div className="w-full max-w-sm space-y-8">
         <div className="text-center">
+          <p className="text-white/85 text-sm md:text-base font-medium tracking-wide mb-2 drop-shadow-sm">
+            있는 재료로 차리는 한 끼
+          </p>
           <h1 className="text-3xl md:text-4xl font-bold text-white drop-shadow-lg">
             냉장고를 털어라
           </h1>

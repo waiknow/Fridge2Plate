@@ -39,24 +39,21 @@ function AIRecipeCard({ recipe }: { recipe: AIRecipe }) {
         >
           {recipe.difficulty}
         </div>
+
+        {/* 조리시간·인분: 사진 하단에 겹쳐 표시 */}
+        <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 px-3 pt-8 pb-2 bg-gradient-to-t from-black/70 to-transparent text-white text-xs font-medium">
+          <span>⏱ {recipe.cooking_time}</span>
+          <span>🍽 {recipe.servings}</span>
+        </div>
       </div>
 
       <div className="p-4">
         <h3 className="font-bold text-lg text-card-foreground">
           {recipe.name}
         </h3>
-        <p className="text-sm text-muted-foreground mt-1">
+        <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
           {recipe.description}
         </p>
-
-        <div className="flex items-center gap-2 mt-3">
-          <span className="text-xs px-2 py-0.5 bg-muted text-muted-foreground rounded-full">
-            {recipe.cooking_time}
-          </span>
-          <span className="text-xs px-2 py-0.5 bg-muted text-muted-foreground rounded-full">
-            {recipe.servings}
-          </span>
-        </div>
 
         <div className="mt-3 flex flex-wrap gap-1">
           {recipe.ingredients
@@ -84,6 +81,77 @@ function AIRecipeCard({ recipe }: { recipe: AIRecipe }) {
         )}
       </div>
     </Link>
+  );
+}
+
+const COOKING_TIPS = [
+  "김치찌개는 김치를 먼저 충분히 볶으면 국물 맛이 깊어져요",
+  "계란말이는 약불에서 천천히 말아야 모양이 예쁘게 잡혀요",
+  "두부는 키친타월로 물기를 빼고 부치면 덜 부서져요",
+  "마늘은 기름이 달궈지기 전에 넣어야 타지 않아요",
+  "국물 요리 간은 마지막에 맞춰야 짜지지 않아요",
+  "볶음 요리는 센 불에서 빠르게 볶아야 물이 덜 생겨요",
+  "남은 채소는 잘게 썰어 볶음밥에 넣으면 버릴 게 없어요",
+];
+
+function AIRecipeLoading() {
+  const [tipIndex, setTipIndex] = useState(() =>
+    Math.floor(Math.random() * COOKING_TIPS.length),
+  );
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    const tipTimer = setInterval(
+      () => setTipIndex((i) => (i + 1) % COOKING_TIPS.length),
+      4000,
+    );
+    const clock = setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => {
+      clearInterval(tipTimer);
+      clearInterval(clock);
+    };
+  }, []);
+
+  const status =
+    elapsed < 8
+      ? "재료를 살펴보고 있어요"
+      : elapsed < 16
+        ? "레시피를 구상하고 있어요"
+        : "조리 순서를 정리하고 있어요";
+
+  return (
+    <div role="status" aria-live="polite">
+      <div className="flex items-center gap-3 mb-4">
+        <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        <p className="text-sm font-medium">{status}...</p>
+      </div>
+
+      <div className="bg-tag-bg rounded-2xl px-4 py-3 mb-6 min-h-[3.5rem] flex items-center">
+        <p key={tipIndex} className="animate-tip-in text-sm text-tag-text">
+          <span className="font-bold">💡 요리 팁</span> {COOKING_TIPS[tipIndex]}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-hidden>
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            className="bg-card rounded-2xl border border-border overflow-hidden"
+          >
+            <div className="h-40 md:h-48 skeleton" />
+            <div className="p-4 space-y-3">
+              <div className="h-5 w-2/3 rounded skeleton" />
+              <div className="h-4 w-full rounded skeleton" />
+              <div className="flex gap-2">
+                <div className="h-5 w-12 rounded-full skeleton" />
+                <div className="h-5 w-12 rounded-full skeleton" />
+                <div className="h-5 w-12 rounded-full skeleton" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -142,16 +210,6 @@ function RecipeResults() {
       .finally(() => setLoading(false));
   }, [ingredientsParam]);
 
-  if (loading) {
-    return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-3">
-        <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
-        <p className="text-muted-foreground">AI가 레시피를 만들고 있어요...</p>
-        <p className="text-xs text-muted-foreground">잠시만 기다려주세요</p>
-      </div>
-    );
-  }
-
   return (
     <main className="flex-1 max-w-4xl mx-auto w-full px-4 py-6">
       <div className="flex items-center gap-3 mb-6">
@@ -177,7 +235,9 @@ function RecipeResults() {
         <div>
           <h1 className="text-xl md:text-2xl font-bold">AI 추천 레시피</h1>
           <p className="text-sm text-muted-foreground">
-            {userIngredients.length}개 재료로 만든 {recipes.length}개 레시피
+            {loading
+              ? `${userIngredients.length}개 재료로 레시피를 만들고 있어요`
+              : `${userIngredients.length}개 재료로 만든 ${recipes.length}개 레시피`}
           </p>
         </div>
       </div>
@@ -193,7 +253,9 @@ function RecipeResults() {
         ))}
       </div>
 
-      {error ? (
+      {loading ? (
+        <AIRecipeLoading />
+      ) : error ? (
         <div className="text-center py-20">
           <p className="text-4xl mb-4">⚠️</p>
           <p className="text-lg font-medium">레시피를 만들지 못했어요</p>
