@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
+import { cleanIngredients } from "@/lib/match";
 
 export async function GET(
   _request: NextRequest,
@@ -25,6 +26,9 @@ export async function GET(
     return NextResponse.json({ error: "Recipe not found" }, { status: 404 });
   }
 
+  // nutrition은 레시피당 1개(1:1)라 객체로 오지만, 배열로 오는 경우도 대비
+  const nutrition = Array.isArray(row.nutrition) ? row.nutrition[0] : row.nutrition;
+
   const recipe = {
     id: row.id,
     name: row.name,
@@ -35,12 +39,14 @@ export async function GET(
     image_large: row.image_large,
     image_small: row.image_small,
     ingredients_raw: row.ingredients_raw,
-    ingredients: (row.ingredients || []).map(
-      (i: { name: string; amount: string; type: "main" | "sauce" }) => ({
-        name: i.name,
-        amount: i.amount,
-        type: i.type,
-      }),
+    ingredients: cleanIngredients(
+      (row.ingredients || []).map(
+        (i: { name: string; amount: string; type: "main" | "sauce" }) => ({
+          name: i.name,
+          amount: i.amount,
+          type: i.type,
+        }),
+      ),
     ),
     steps: (row.recipe_steps || [])
       .sort(
@@ -50,17 +56,18 @@ export async function GET(
       .map(
         (s: { step_order: number; description: string; image?: string }) => ({
           order: s.step_order,
-          description: s.description,
+          // 원문 앞의 "1." 번호는 화면의 단계 번호와 겹치므로 제거
+          description: s.description.replace(/^\s*\d+\.\s*/, ""),
           image: s.image,
         }),
       ),
-    nutrition: row.nutrition?.[0]
+    nutrition: nutrition
       ? {
-          calories: row.nutrition[0].calories,
-          carbs: row.nutrition[0].carbs,
-          protein: row.nutrition[0].protein,
-          fat: row.nutrition[0].fat,
-          sodium: row.nutrition[0].sodium,
+          calories: nutrition.calories,
+          carbs: nutrition.carbs,
+          protein: nutrition.protein,
+          fat: nutrition.fat,
+          sodium: nutrition.sodium,
         }
       : { calories: "", carbs: "", protein: "", fat: "", sodium: "" },
   };

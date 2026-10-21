@@ -5,10 +5,9 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { AIRecipe } from "@/lib/types";
 import YoutubeEmbed from "@/components/YoutubeEmbed";
+import MfdsRecipeDetail from "@/components/MfdsRecipeDetail";
 
-function RecipeDetail() {
-  const params = useParams();
-  const id = params.id as string;
+function AIRecipeDetail({ id }: { id: string }) {
 
   const [recipe, setRecipe] = useState<AIRecipe | null>(null);
   const [loading, setLoading] = useState(true);
@@ -113,6 +112,9 @@ function RecipeDetail() {
       <p className="text-muted-foreground mb-4">{recipe.description}</p>
 
       <div className="flex flex-wrap gap-2 mb-6">
+        <span className="text-sm px-3 py-1 bg-tag-bg text-tag-text rounded-full font-medium">
+          ✨ AI 추천
+        </span>
         <span className="text-sm px-3 py-1 bg-muted text-muted-foreground rounded-full">
           {recipe.difficulty}
         </span>
@@ -201,6 +203,16 @@ function RecipeDetail() {
         </section>
       )}
     </main>
+  );
+}
+
+// 숫자 id는 식약처 레시피(DB), "ai-"로 시작하면 AI 추천 레시피(세션 저장)
+function RecipeDetail() {
+  const id = useParams().id as string;
+  return /^\d+$/.test(id) ? (
+    <MfdsRecipeDetail id={Number(id)} />
+  ) : (
+    <AIRecipeDetail id={id} />
   );
 }
 

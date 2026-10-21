@@ -34,7 +34,19 @@ export interface Nutrition {
   sodium: string;
 }
 
-export interface MatchedRecipe extends Recipe {
+// 식약처 레시피 검색 결과용 요약 (조리 순서·영양 정보 제외)
+export interface RecipeSummary {
+  id: number;
+  name: string;
+  cooking_method: string;
+  category: string;
+  calories: string;
+  image_large: string;
+  ingredients: Ingredient[];
+}
+
+export interface MatchedRecipe
+  extends Omit<RecipeSummary, "ingredients"> {
   match_rate: number;
   matched_ingredients: string[];
   missing_main: string[];
