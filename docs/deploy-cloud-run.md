@@ -237,8 +237,8 @@ gcloud run services update fridge2plate --region us-central1 \
 
 - [x] Supabase 프로젝트 복원 및 키 교체 후 `/api/recipes` 재확인
 - [x] `YOUTUBE_API_KEY` 입력 및 반영 (4-4 참고)
-- [ ] Supabase 대시보드 → Authentication → URL Configuration에 서비스 URL 추가 (로그인 후 돌아올 주소)
-- [ ] (선택) 레시피 적재 API용 `ADMIN_SECRET`, `COOKRCP_API_KEY`를 `env.yaml`에 추가 (코드는 이 이름을 쓰는데 `.env.local`에는 `FOOD_DATA_API_KEY`만 있음)
+- [x] Supabase 대시보드 → Authentication → URL Configuration에 서비스 URL 추가 (로그인 후 돌아올 주소, 사용자가 직접 추가)
+- [ ] (선택) 레시피 적재 API용 `ADMIN_SECRET`, `COOKRCP_API_KEY`를 `env.yaml`에 추가 (레시피 1,161개가 이미 적재되어 있어 다시 채울 때만 필요)
 
 ---
 
