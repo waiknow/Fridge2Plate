@@ -1,22 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 
 const YOUTUBE_VIDEO_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
 
 export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams.get("q");
 
-  if (!query) {
+  if (!query || query.length > 100) {
     return NextResponse.json({ videoId: null });
   }
 
-  const { data: cached } = await supabase
+  const { data: cached } = await supabaseAdmin
     .from("youtube_cache")
     .select("video_id")
     .eq("query", query)
     .single();
 
-  if (cached?.video_id) {
+  if (cached?.video_id && YOUTUBE_VIDEO_ID_RE.test(cached.video_id)) {
     return NextResponse.json({ videoId: cached.video_id });
   }
 
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
   const videoId = data.items?.[0]?.id?.videoId || null;
 
   if (videoId && YOUTUBE_VIDEO_ID_RE.test(videoId)) {
-    await supabase
+    await supabaseAdmin
       .from("youtube_cache")
       .upsert({ query, video_id: videoId }, { onConflict: "query" });
   }

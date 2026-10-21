@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
+import {
+  consumeQuota,
+  refundQuota,
+  resolveSubject,
+  GUEST_DAILY_LIMIT,
+  USER_DAILY_LIMIT,
+} from "@/lib/ai-quota";
 
 const anthropic = new Anthropic();
+
+const MAX_INGREDIENTS = 20;
+const MAX_INGREDIENT_LENGTH = 30;
 
 const RECIPES_SCHEMA = {
   type: "object",
@@ -88,20 +98,65 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  let body: unknown;
   try {
-    const { ingredients } = await request.json();
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
+  }
 
-    if (!ingredients || !Array.isArray(ingredients) || ingredients.length === 0) {
-      return NextResponse.json(
-        { error: "재료를 입력해주세요." },
-        { status: 400 },
-      );
-    }
+  const raw = (body as { ingredients?: unknown })?.ingredients;
+  const ingredients = Array.isArray(raw)
+    ? raw
+        .filter((i): i is string => typeof i === "string")
+        .map((i) => i.trim())
+        .filter(Boolean)
+    : [];
 
+  if (ingredients.length === 0) {
+    return NextResponse.json({ error: "재료를 입력해주세요." }, { status: 400 });
+  }
+  if (
+    ingredients.length > MAX_INGREDIENTS ||
+    ingredients.some((i) => i.length > MAX_INGREDIENT_LENGTH)
+  ) {
+    return NextResponse.json(
+      {
+        error: `재료는 ${MAX_INGREDIENTS}개까지, 각 ${MAX_INGREDIENT_LENGTH}자 이내로 입력해주세요.`,
+      },
+      { status: 400 },
+    );
+  }
+
+  const subject = await resolveSubject(request);
+  let quota;
+  try {
+    quota = await consumeQuota(subject);
+  } catch {
+    return NextResponse.json(
+      { error: "사용량 확인 중 오류가 발생했습니다." },
+      { status: 500 },
+    );
+  }
+
+  if (!quota.allowed) {
+    const error =
+      quota.reason === "global"
+        ? "오늘 서비스 전체 AI 사용량이 모두 소진되었어요. 내일 다시 이용해주세요."
+        : subject.isGuest
+          ? `둘러보기는 하루 ${GUEST_DAILY_LIMIT}회까지예요. 로그인하면 하루 ${USER_DAILY_LIMIT}회까지 이용할 수 있어요.`
+          : `AI 레시피는 하루 ${USER_DAILY_LIMIT}회까지 이용할 수 있어요. 내일 다시 이용해주세요.`;
+    return NextResponse.json(
+      { error, limitReached: true, isGuest: subject.isGuest },
+      { status: 429 },
+    );
+  }
+
+  try {
     const userMessage = `냉장고에 있는 재료: ${ingredients.join(", ")}`;
 
     const response = await anthropic.beta.messages.create({
-      model: "claude-opus-5-5",
+      model: "claude-sonnet-5-5",
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
@@ -114,6 +169,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (response.stop_reason === "refusal") {
+      await refundQuota(subject);
       return NextResponse.json(
         { error: "AI가 이 요청에 대한 레시피 생성을 거절했습니다." },
         { status: 500 },
@@ -122,6 +178,7 @@ export async function POST(request: NextRequest) {
 
     const content = response.content.find((b) => b.type === "text")?.text;
     if (!content) {
+      await refundQuota(subject);
       return NextResponse.json(
         { error: "AI 응답을 받지 못했습니다." },
         { status: 500 },
@@ -136,8 +193,9 @@ export async function POST(request: NextRequest) {
       }),
     );
 
-    return NextResponse.json({ recipes });
+    return NextResponse.json({ recipes, remaining: quota.remaining });
   } catch (e) {
+    await refundQuota(subject).catch(() => {});
     const message = e instanceof SyntaxError
       ? "AI 응답 파싱에 실패했습니다."
       : "레시피 생성 중 오류가 발생했습니다.";

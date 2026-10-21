@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { AIRecipe } from "@/lib/types";
+import { supabase } from "@/lib/supabase";
 
 function saveRecipeToSession(recipe: AIRecipe) {
   try {
@@ -166,6 +167,8 @@ function RecipeResults() {
   const [recipes, setRecipes] = useState<AIRecipe[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [limitReached, setLimitReached] = useState(false);
+  const [remaining, setRemaining] = useState<number | null>(null);
 
   useEffect(() => {
     if (userIngredients.length === 0) {
@@ -173,19 +176,32 @@ function RecipeResults() {
       return;
     }
 
-    fetch("/api/ai-recipes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ingredients: userIngredients }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) =>
+        fetch("/api/ai-recipes", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(session
+              ? { Authorization: `Bearer ${session.access_token}` }
+              : {}),
+          },
+          body: JSON.stringify({ ingredients: userIngredients }),
+        }),
+      )
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 429) setLimitReached(true);
+        if (!res.ok || data.error) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        return data;
       })
       .then(async (data) => {
-        if (data.error) throw new Error(data.error);
         const recipes: AIRecipe[] = data.recipes || [];
         setRecipes(recipes);
+        if (typeof data.remaining === "number") setRemaining(data.remaining);
 
         const withImages = await Promise.all(
           recipes.map(async (r) => {
@@ -238,6 +254,7 @@ function RecipeResults() {
             {loading
               ? `${userIngredients.length}개 재료로 레시피를 만들고 있어요`
               : `${userIngredients.length}개 재료로 만든 ${recipes.length}개 레시피`}
+            {remaining !== null && ` · 오늘 남은 횟수 ${remaining}회`}
           </p>
         </div>
       </div>
@@ -257,15 +274,28 @@ function RecipeResults() {
         <AIRecipeLoading />
       ) : error ? (
         <div className="text-center py-20">
-          <p className="text-4xl mb-4">⚠️</p>
-          <p className="text-lg font-medium">레시피를 만들지 못했어요</p>
+          <p className="text-4xl mb-4">{limitReached ? "⏳" : "⚠️"}</p>
+          <p className="text-lg font-medium">
+            {limitReached
+              ? "오늘 사용 횟수를 모두 썼어요"
+              : "레시피를 만들지 못했어요"}
+          </p>
           <p className="text-sm text-muted-foreground mt-1">{error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="inline-block mt-6 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-medium hover:bg-primary/90 transition"
-          >
-            다시 시도
-          </button>
+          {limitReached ? (
+            <Link
+              href="/"
+              className="inline-block mt-6 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-medium hover:bg-primary/90 transition"
+            >
+              처음으로
+            </Link>
+          ) : (
+            <button
+              onClick={() => window.location.reload()}
+              className="inline-block mt-6 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-medium hover:bg-primary/90 transition"
+            >
+              다시 시도
+            </button>
+          )}
         </div>
       ) : recipes.length === 0 ? (
         <div className="text-center py-20">

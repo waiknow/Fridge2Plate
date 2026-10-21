@@ -13,6 +13,19 @@ type Phase = "loading" | "video" | "splash" | "auth" | "main";
 
 const GUEST_MAX_SEARCHES = 3;
 
+// 손님 검색 횟수는 하루 단위 (실제 제한은 서버에서 IP 기준으로 다시 확인)
+function todayKey() {
+  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+}
+
+function readGuestCount() {
+  if (localStorage.getItem("guestSearchDate") !== todayKey()) {
+    localStorage.setItem("guestSearchDate", todayKey());
+    localStorage.setItem("guestSearchCount", "0");
+  }
+  return parseInt(localStorage.getItem("guestSearchCount") || "0", 10);
+}
+
 export default function Home() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [isGuest, setIsGuest] = useState(false);
@@ -27,10 +40,7 @@ export default function Home() {
         setPhase("main");
       } else {
         const guestUsed = localStorage.getItem("guestUsed") === "true";
-        const count = parseInt(
-          localStorage.getItem("guestSearchCount") || "0",
-          10,
-        );
+        const count = readGuestCount();
 
         if (guestUsed && count < GUEST_MAX_SEARCHES) {
           setIsGuest(true);
@@ -65,9 +75,7 @@ export default function Home() {
   function handleGuestMode() {
     localStorage.setItem("guestUsed", "true");
     setIsGuest(true);
-    setGuestSearchCount(
-      parseInt(localStorage.getItem("guestSearchCount") || "0", 10),
-    );
+    setGuestSearchCount(readGuestCount());
     setGuestLimitReached(false);
     setPhase("main");
   }
