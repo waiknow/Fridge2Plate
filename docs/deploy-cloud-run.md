@@ -320,12 +320,21 @@ gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.serv
 
 | 요청 | 반영 |
 |---|---|
-| 소셜 로그인 (구글·카카오·애플·네이버) | 로그인 화면 하단에 "간편 로그인" 버튼 4개 (`src/components/SocialLogin.tsx`). Supabase에서 켜지 않은 방식은 "준비 중" 안내. 구글·카카오·애플은 Supabase 기본 지원, 네이버는 Custom OAuth(`custom:naver`)로 추가 후 `NEXT_PUBLIC_NAVER_LOGIN_ENABLED=true` |
+| 소셜 로그인 | 로그인 화면 하단 "간편 로그인" 버튼 (`src/components/SocialLogin.tsx`): **Google(완료)**, 카카오(보류). Supabase에서 꺼진 방식은 "준비 중" 안내. 네이버·Apple은 제외 (아래 참고) |
 | 저작권: 식약처·AI 레시피로만 | AI 레시피 사진을 구글 이미지 검색(SerpAPI)으로 가져오던 기능 삭제 (`/api/unsplash` 삭제, `env.yaml`에서 `SERPAPI_KEY`·`UNSPLASH_ACCESS_KEY` 제거) |
 | 식약처 우선, AI는 하단에 이미지 없이 | 탭 제거 → 식약처 레시피(사진 카드) 위, AI 추천 레시피(글 카드) 아래. AI 상세 화면도 이미지 없음 |
 | 일치율 60% 이상 → 새 계산 + 기준 낮춤 | 기본 양념(소금·간장·마늘·대파 등)은 가진 것으로 보고 "장 봐야 하는 재료" 중 가진 비율로 계산, **50% 이상**만 표시. 동의어(계란=달걀, 소고기=쇠고기 등) 인식 |
 | 유튜브 영상이 안 보이는 결과 | 원인: 외부 재생 금지(embeddable=false) 영상. 검색에 `videoEmbeddable=true`·`videoSyndicated=true` 추가, 캐시의 재생 금지 영상 3건은 비워 재검색되게 함, 영상 아래 "YouTube에서 보기" 링크 |
 | "감자" 입력 시 "자"가 추가됨 | 한글 조합 중 Enter(`isComposing`)를 무시 |
+
+**소셜 로그인 진행 기록**
+
+| 방식 | 상태 | 내용 |
+|---|---|---|
+| Google | 완료 | GCP `fridge2plate-512301`에서 OAuth 동의 화면·웹 클라이언트 생성, 리디렉션 URI `https://irkjisxmewxdatlytukr.supabase.co/auth/v1/callback`. Supabase Google 켬, Redirect URLs에 `http://localhost:3100` 추가. 같은 이메일의 기존 계정에 자동 연결됨 |
+| 카카오 | 보류 | Supabase가 `account_email`을 항상 요청 → 이메일 동의항목이 없으면 **KOE205**. 해결하려면 "개인 개발자 비즈 앱" 전환 후 이메일 동의항목 켜기. Supabase의 Kakao는 꺼 두기 |
+| 네이버 | 제외 | Supabase 기본 미지원. Custom OAuth로 붙여도 네이버 사용자 정보가 `response` 안에 감싸여 와서 읽지 못할 가능성 높음 |
+| Apple | 제외 | Apple 개발자 프로그램(연 99달러) 필요 |
 
 **함께 정리**: 식약처 재료명의 소제목·기호 약 340건("• [추가 재료] 감자(", "- 주재료 : 돼지고기 목심", "소스 : 마요네즈")을 화면에 보낼 때 정리 (`cleanIngredientName`)
 

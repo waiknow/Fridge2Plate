@@ -5,9 +5,7 @@ import type { Provider } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 
 type SocialProvider = {
-  id: Provider | `custom:${string}`;
-  // Supabase /auth/v1/settings의 external 키 (custom 공급자는 목록에 없어 환경변수로 켬)
-  settingsKey?: string;
+  id: Provider;
   label: string;
   mark: string;
   className: string;
@@ -16,34 +14,17 @@ type SocialProvider = {
 const PROVIDERS: SocialProvider[] = [
   {
     id: "google",
-    settingsKey: "google",
     label: "Google",
     mark: "G",
     className: "bg-white text-[#1f1f1f]",
   },
   {
     id: "kakao",
-    settingsKey: "kakao",
     label: "카카오",
     mark: "K",
     className: "bg-[#FEE500] text-black/85",
   },
-  {
-    id: "custom:naver",
-    label: "네이버",
-    mark: "N",
-    className: "bg-[#03C75A] text-white",
-  },
-  {
-    id: "apple",
-    settingsKey: "apple",
-    label: "Apple",
-    mark: "",
-    className: "bg-black text-white",
-  },
 ];
-
-const NAVER_ENABLED = process.env.NEXT_PUBLIC_NAVER_LOGIN_ENABLED === "true";
 
 export default function SocialLogin() {
   const [enabled, setEnabled] = useState<Record<string, boolean>>({});
@@ -58,8 +39,9 @@ export default function SocialLogin() {
       .catch(() => {});
   }, []);
 
+  // Supabase에서 켜지 않은 공급자는 OAuth 오류 화면 대신 안내 문구만 표시
   function isEnabled(p: SocialProvider) {
-    return p.settingsKey ? enabled[p.settingsKey] === true : NAVER_ENABLED;
+    return enabled[p.id] === true;
   }
 
   async function signIn(p: SocialProvider) {
@@ -69,7 +51,7 @@ export default function SocialLogin() {
       return;
     }
     const { error } = await supabase.auth.signInWithOAuth({
-      provider: p.id as Provider,
+      provider: p.id,
       options: { redirectTo: window.location.origin },
     });
     if (error) setMessage(`${p.label} 로그인 중 문제가 생겼어요. 다시 시도해주세요.`);
