@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import CoupangLink from "@/components/CoupangLink";
+import IngredientBuyLink from "@/components/IngredientBuyLink";
 
 interface MissingIngredientsProps {
   missingMain: string[];
@@ -55,18 +55,19 @@ export default function MissingIngredients({
                   onChange={() => toggle(name)}
                   className="w-4 h-4 accent-primary"
                 />
-                <span
-                  className={`text-sm ${checked.has(name) ? "line-through text-muted-foreground" : "text-card-foreground"}`}
-                >
-                  {name}
-                </span>
                 {checked.has(name) ? (
-                  <span className="ml-auto text-xs text-green-600">
-                    있어요!
+                  <span className="text-sm line-through text-muted-foreground">
+                    {name}
                   </span>
                 ) : (
-                  <span className="ml-auto">
-                    <CoupangLink name={name} />
+                  <IngredientBuyLink
+                    name={name}
+                    className="text-sm text-card-foreground"
+                  />
+                )}
+                {checked.has(name) && (
+                  <span className="ml-auto text-xs text-green-600">
+                    있어요!
                   </span>
                 )}
               </label>
@@ -87,10 +88,7 @@ export default function MissingIngredients({
                 key={name}
                 className="flex items-center gap-3 p-3 rounded-xl border border-red-200 bg-red-50"
               >
-                <span className="text-sm text-red-600">{name}</span>
-                <span className="ml-auto">
-                  <CoupangLink name={name} />
-                </span>
+                <IngredientBuyLink name={name} className="text-sm text-red-600" />
               </div>
             ))}
           </div>

@@ -7,7 +7,7 @@ import { AIRecipe } from "@/lib/types";
 import YoutubeEmbed from "@/components/YoutubeEmbed";
 import MfdsRecipeDetail from "@/components/MfdsRecipeDetail";
 import { recordView } from "@/lib/history";
-import CoupangLink from "@/components/CoupangLink";
+import IngredientBuyLink from "@/components/IngredientBuyLink";
 
 function AIRecipeDetail({ id }: { id: string }) {
 
@@ -127,15 +127,14 @@ function AIRecipeDetail({ id }: { id: string }) {
                   <span
                     className={`w-2 h-2 flex-shrink-0 rounded-full ${ing.owned ? "bg-match-high" : "bg-match-low"}`}
                   />
-                  <span
-                    className={
-                      ing.owned
-                        ? "text-card-foreground"
-                        : "text-muted-foreground"
-                    }
-                  >
-                    {ing.name}
-                  </span>
+                  {ing.owned ? (
+                    <span className="text-card-foreground">{ing.name}</span>
+                  ) : (
+                    <IngredientBuyLink
+                      name={ing.name}
+                      className="text-muted-foreground"
+                    />
+                  )}
                   {!ing.owned && (
                     <span className="text-xs px-1.5 py-0.5 bg-muted text-muted-foreground rounded whitespace-nowrap flex-shrink-0">
                       추가 필요
@@ -146,7 +145,6 @@ function AIRecipeDetail({ id }: { id: string }) {
                   <span className="text-sm text-muted-foreground">
                     {ing.amount}
                   </span>
-                  {!ing.owned && <CoupangLink name={ing.name} />}
                 </div>
               </div>
             ))}
