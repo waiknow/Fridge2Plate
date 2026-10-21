@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import CoupangLink from "@/components/CoupangLink";
 
 interface MissingIngredientsProps {
   missingMain: string[];
@@ -59,9 +60,13 @@ export default function MissingIngredients({
                 >
                   {name}
                 </span>
-                {checked.has(name) && (
+                {checked.has(name) ? (
                   <span className="ml-auto text-xs text-green-600">
                     있어요!
+                  </span>
+                ) : (
+                  <span className="ml-auto">
+                    <CoupangLink name={name} />
                   </span>
                 )}
               </label>
@@ -76,14 +81,17 @@ export default function MissingIngredients({
           <h4 className="text-sm font-semibold text-muted-foreground mb-2">
             부족한 메인 재료
           </h4>
-          <div className="flex flex-wrap gap-2">
+          <div className="space-y-2">
             {missingMain.map((name) => (
-              <span
+              <div
                 key={name}
-                className="text-xs px-3 py-1.5 bg-red-50 text-red-600 rounded-full border border-red-200"
+                className="flex items-center gap-3 p-3 rounded-xl border border-red-200 bg-red-50"
               >
-                {name}
-              </span>
+                <span className="text-sm text-red-600">{name}</span>
+                <span className="ml-auto">
+                  <CoupangLink name={name} />
+                </span>
+              </div>
             ))}
           </div>
         </div>

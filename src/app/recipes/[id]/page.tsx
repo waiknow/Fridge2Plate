@@ -7,6 +7,7 @@ import { AIRecipe } from "@/lib/types";
 import YoutubeEmbed from "@/components/YoutubeEmbed";
 import MfdsRecipeDetail from "@/components/MfdsRecipeDetail";
 import { recordView } from "@/lib/history";
+import CoupangLink from "@/components/CoupangLink";
 
 function AIRecipeDetail({ id }: { id: string }) {
 
@@ -120,11 +121,11 @@ function AIRecipeDetail({ id }: { id: string }) {
             {recipe.ingredients.map((ing) => (
               <div
                 key={ing.name}
-                className="flex items-center justify-between py-1.5"
+                className="flex items-center justify-between gap-3 py-1.5"
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`w-2 h-2 rounded-full ${ing.owned ? "bg-match-high" : "bg-match-low"}`}
+                    className={`w-2 h-2 flex-shrink-0 rounded-full ${ing.owned ? "bg-match-high" : "bg-match-low"}`}
                   />
                   <span
                     className={
@@ -136,14 +137,17 @@ function AIRecipeDetail({ id }: { id: string }) {
                     {ing.name}
                   </span>
                   {!ing.owned && (
-                    <span className="text-xs px-1.5 py-0.5 bg-muted text-muted-foreground rounded">
+                    <span className="text-xs px-1.5 py-0.5 bg-muted text-muted-foreground rounded whitespace-nowrap flex-shrink-0">
                       추가 필요
                     </span>
                   )}
                 </div>
-                <span className="text-sm text-muted-foreground">
-                  {ing.amount}
-                </span>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <span className="text-sm text-muted-foreground">
+                    {ing.amount}
+                  </span>
+                  {!ing.owned && <CoupangLink name={ing.name} />}
+                </div>
               </div>
             ))}
           </div>
