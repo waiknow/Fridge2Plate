@@ -39,6 +39,10 @@ function clientIp(request: NextRequest) {
   return parts.at(-1) || "unknown";
 }
 
+export function ipSubject(request: NextRequest, prefix: string) {
+  return `${prefix}:${hmac(clientIp(request))}`;
+}
+
 // 쿠키 값 "<기기ID>.<서명>" — 서명이 맞을 때만 기기 ID로 인정 (임의로 바꿔 횟수를 늘리는 것 방지)
 function readDeviceId(request: NextRequest) {
   const [id, sig] = (request.cookies.get(DEVICE_COOKIE)?.value || "").split(".");
@@ -75,7 +79,7 @@ export async function resolveSubject(
     limit: GUEST_DAILY_LIMIT,
     isGuest: true,
     // IP는 원문 대신 해시로만 저장
-    ipKey: `guest-ip:${hmac(clientIp(request))}`,
+    ipKey: ipSubject(request, "guest-ip"),
     newDeviceCookie,
   };
 }
@@ -114,4 +118,20 @@ export async function refundQuota(subject: QuotaSubject) {
     p_subject: subject.key,
     p_ip_subject: subject.ipKey ?? null,
   });
+}
+
+// 유튜브 검색처럼 외부 API 하루 사용량이 정해진 기능의 횟수 제한 (서비스 전체 → IP 순서)
+export async function consumeApiQuota(
+  request: NextRequest,
+  name: string,
+  ipLimit: number,
+  globalLimit: number,
+) {
+  const { data, error } = await getSupabaseAdmin().rpc("consume_api_quota", {
+    p_subject: ipSubject(request, `${name}-ip`),
+    p_limit: ipLimit,
+    p_global_subject: `${name}:__global__`,
+    p_global_limit: globalLimit,
+  });
+  return !error && data === true;
 }

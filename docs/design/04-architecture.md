@@ -90,3 +90,6 @@ flowchart LR
 | AI 비용 | 서버에서 사용량 4단계(전체 15/IP 20/기기 2/사용자 10, 하루) + Anthropic 콘솔 월 15달러 |
 | 체험판 식별 | HMAC 서명 기기 쿠키(HttpOnly·Secure), IP는 해시로만 저장 |
 | 외부 콘텐츠 | 사진은 식약처 주소만, 영상은 재생 허용·공식 채널만 임베드 |
+| 영상 검색 | 캐시에 없는 새 검색만 하루 횟수 제한 (상세 영상: IP 15·전체 40, 방송 영상: IP 8·전체 25) → 유튜브 하루 사용량 보호 |
+| 브라우저 보호 | 다른 사이트 안에 띄우기 금지(X-Frame-Options·frame-ancestors), nosniff, Referrer-Policy, 카메라·마이크·위치 차단, X-Powered-By 숨김 |
+| 부품 버전 | Next.js 16.4.2 (16.2.11의 심각 취약점 해결), `npm audit` 0건 (2026-10-22) |

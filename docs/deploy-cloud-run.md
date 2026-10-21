@@ -238,7 +238,7 @@ gcloud run services update fridge2plate --region us-central1 \
 - [x] Supabase 프로젝트 복원 및 키 교체 후 `/api/recipes` 재확인
 - [x] `YOUTUBE_API_KEY` 입력 및 반영 (4-4 참고)
 - [x] Supabase 대시보드 → Authentication → URL Configuration에 서비스 URL 추가 (로그인 후 돌아올 주소, 사용자가 직접 추가)
-- [ ] (선택) 레시피 적재 API용 `ADMIN_SECRET`, `COOKRCP_API_KEY`를 `env.yaml`에 추가 (레시피 1,161개가 이미 적재되어 있어 다시 채울 때만 필요)
+- [x] ~~레시피 적재 API용 `ADMIN_SECRET`, `COOKRCP_API_KEY`~~ → 적재 API 자체를 삭제 (6-13, 다시 채울 일이 생기면 git 기록에서 복원)
 
 ---
 
@@ -419,6 +419,20 @@ gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.serv
   - 부족 재료 이름 링크 5개, 화면의 "쿠팡" 글자 0개
   - 방송 셰프 영상: 두부·계란 → 4개 (0.6초), 결과 화면에 카드 4개
   - 페이지 오류 없음
+
+### 6-13. 보안 점검 후 수정 (2026-10-22, 로컬만 — 미배포)
+
+점검 결과: 비밀 키(git 기록 전체에 없음)·DB 권한(RLS·함수 실행 권한)·기기 쿠키 서명·IP 해시·새 창 링크는 문제없음. 아래 4가지를 수정.
+
+| # | 문제 | 수정 |
+| --- | --- | --- |
+| 1 | Next.js 16.2.11에 심각(critical) 취약점 — 이미지 최적화 원격 코드 실행·SSRF, 캐시 오염 등. sharp·postcss 등 high 4건 | `next`·`eslint-config-next` 16.4.2, `npm audit fix` → **취약점 0건** |
+| 2 | 유튜브 검색(`/api/youtube`, `/api/tv-recipes`)에 횟수 제한 없음 → 유튜브 하루 사용량(10,000) 소진 가능 | 캐시에 없는 새 검색만 DB 함수 `consume_api_quota`로 차감. 상세 영상 IP 15·전체 40, 방송 영상 IP 8·전체 25 (합계 약 9,000 단위). 넘으면 영상 없음(방송 영상은 지난 캐시) |
+| 3 | 보안 헤더 없음, `X-Powered-By: Next.js` 노출 | `next.config.ts`에 X-Frame-Options DENY, `frame-ancestors 'none'`, nosniff, Referrer-Policy, Permissions-Policy, `poweredByHeader: false` |
+| 4 | 쓰지 않는 레시피 적재 API(`/api/seed-cookrcp`) | 삭제 (404 확인). 옛 사용량 함수 v1은 `drop`이 MCP 확인 창 문제로 취소되어 유지 — 실행 권한은 이미 회수됨 |
+
+- 로컬 확인: 빌드 성공, 헤더 5종 확인, 캐시된 검색은 차감 없음·새 검색만 1회 차감, 한도 초과 시 거절 + 전체 횟수 되돌림(SQL 시험, 시험용 `selftest` 줄 2개 남음), 상세 영상·인트로 정상, 페이지 오류 없음
+- 참고: `.next` 폴더에 지운 API의 옛 타입 파일이 남아 빌드가 실패 → `rm -rf .next` 후 빌드 (Cloud Build는 새로 빌드하므로 영향 없음)
 
 ---
 

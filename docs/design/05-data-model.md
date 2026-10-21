@@ -71,7 +71,7 @@ erDiagram
         timestamptz viewed_at
     }
     ai_usage {
-        text subject PK "user:… / device:… / guest-ip:… / __global__"
+        text subject PK "user:… / device:… / guest-ip:… / __global__ / youtube… / tv…"
         date usage_date PK "한국 시간 기준"
         int count
     }
@@ -117,10 +117,11 @@ erDiagram
 
 | 데이터 | 생성 | 갱신 |
 | --- | --- | --- |
-| 식약처 레시피 | 식약처 COOKRCP01 → `/api/seed-cookrcp`로 적재 (현재 비활성) | 없음 (읽기 전용) |
+| 식약처 레시피 | 식약처 COOKRCP01에서 한 번 적재 (적재 API는 보안 점검 후 삭제, git 기록에 보관) | 없음 (읽기 전용) |
 | AI 레시피 | Claude가 요청마다 생성 → DB 저장 안 함, 브라우저 탭 세션에 보관 | 로그인 사용자가 상세를 열면 `recipe_history.snapshot`에 저장 |
 | 사용량 | AI 요청마다 서버가 차감 | 날짜가 바뀌면 새 줄 |
 | 캐시 | 처음 검색할 때 서버가 저장 | 방송 영상 7일 후 재검색 |
+| 영상 검색 횟수 | 캐시에 없어 유튜브를 새로 검색할 때 `ai_usage`에 차감 (`youtube:`·`tv:` 이름) | 날짜가 바뀌면 새 줄 |
 
 ## 5. 마이그레이션 파일
 
@@ -133,3 +134,4 @@ erDiagram
 | `20261022_recipe_history.sql` | 조회 기록 |
 | `20261022_tv_video_cache.sql` | 방송 영상 캐시 |
 | `20261022_recipe_image_flags.sql` | 사진 오류 숨김·신고 관리 |
+| `20261022_api_quota_youtube.sql` | 유튜브 검색 횟수 제한 함수 `consume_api_quota` |

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { consumeApiQuota } from "@/lib/ai-quota";
 
 // 흑백요리사·냉장고를 부탁해 공식 유튜브 채널의 레시피 영상 (영상은 YouTube 임베드로만 재생 — 내용 복사 없음)
 
@@ -31,6 +32,10 @@ const SYNONYMS: Record<string, string[]> = {
 const CACHE_DAYS = 7;
 const MAX_VIDEOS = 4;
 const VIDEO_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
+
+// 캐시에 없어 새로 검색하는 횟수 (1회 = 프로그램별 검색 2번 + 조회수 1번 ≈ 유튜브 하루 사용량 10,000 중 201)
+const SEARCH_IP_DAILY_LIMIT = 8;
+const SEARCH_GLOBAL_DAILY_LIMIT = 25;
 
 export type TvVideo = {
   videoId: string;
@@ -118,6 +123,13 @@ export async function GET(request: NextRequest) {
   const apiKey = process.env.YOUTUBE_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ videos: [] });
+  }
+
+  if (
+    !(await consumeApiQuota(request, "tv", SEARCH_IP_DAILY_LIMIT, SEARCH_GLOBAL_DAILY_LIMIT))
+  ) {
+    // 한도를 넘었으면 지난 캐시라도 보여줌
+    return NextResponse.json({ videos: cached?.videos ?? [] });
   }
 
   const found = (

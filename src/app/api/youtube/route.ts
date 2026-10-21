@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { consumeApiQuota } from "@/lib/ai-quota";
 
 const YOUTUBE_VIDEO_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
+
+// 캐시에 없어 유튜브를 새로 검색하는 횟수 (검색 1회 = 유튜브 하루 사용량 10,000 중 100)
+const SEARCH_IP_DAILY_LIMIT = 15;
+const SEARCH_GLOBAL_DAILY_LIMIT = 40;
 
 export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams.get("q");
@@ -22,6 +27,12 @@ export async function GET(request: NextRequest) {
 
   const apiKey = process.env.YOUTUBE_API_KEY;
   if (!apiKey || apiKey === "your_youtube_api_key_here") {
+    return NextResponse.json({ videoId: null });
+  }
+
+  if (
+    !(await consumeApiQuota(request, "youtube", SEARCH_IP_DAILY_LIMIT, SEARCH_GLOBAL_DAILY_LIMIT))
+  ) {
     return NextResponse.json({ videoId: null });
   }
 
