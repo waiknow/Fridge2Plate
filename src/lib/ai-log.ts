@@ -8,6 +8,7 @@ export type AiOutcome =
   | "success"
   | "invalid_input"
   | "limit_user"
+  | "limit_ip"
   | "limit_global"
   | "quota_error"
   | "refusal"

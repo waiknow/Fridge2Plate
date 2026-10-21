@@ -1,28 +1,53 @@
-import { createHmac } from "crypto";
-import { NextRequest } from "next/server";
+import { createHmac, randomUUID, timingSafeEqual } from "crypto";
+import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export const USER_DAILY_LIMIT = 10;
+// 체험판(로그인 없이): 기기(브라우저)당 하루 2회, 같은 IP에서는 하루 20회까지
 export const GUEST_DAILY_LIMIT = 2;
+const GUEST_IP_DAILY_LIMIT = 20;
 
 // 서비스 전체 하루 상한 — Sonnet 5.5 기준 1회 약 0.02달러 × 15회 × 30일 ≈ 9달러 (30일 10달러 상한)
 const GLOBAL_DAILY_LIMIT = Number(process.env.AI_GLOBAL_DAILY_LIMIT) || 15;
+
+const DEVICE_COOKIE = "f2p_device";
 
 export type QuotaSubject = {
   key: string;
   limit: number;
   isGuest: boolean;
+  ipKey?: string;
+  // 처음 온 기기라면 응답에 심어 줄 기기 ID 쿠키 값
+  newDeviceCookie?: string;
 };
 
 export type QuotaResult =
   | { allowed: true; remaining: number }
-  | { allowed: false; reason: "user" | "global" };
+  | { allowed: false; reason: "user" | "ip" | "global" };
+
+function hmac(value: string) {
+  return createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY!)
+    .update(value)
+    .digest("hex")
+    .slice(0, 32);
+}
 
 function clientIp(request: NextRequest) {
   // Cloud Run 앞단(Google Front End)이 실제 접속 IP를 맨 뒤에 덧붙이므로 마지막 값을 사용
   const forwarded = request.headers.get("x-forwarded-for") || "";
   const parts = forwarded.split(",").map((s) => s.trim()).filter(Boolean);
   return parts.at(-1) || "unknown";
+}
+
+// 쿠키 값 "<기기ID>.<서명>" — 서명이 맞을 때만 기기 ID로 인정 (임의로 바꿔 횟수를 늘리는 것 방지)
+function readDeviceId(request: NextRequest) {
+  const [id, sig] = (request.cookies.get(DEVICE_COOKIE)?.value || "").split(".");
+  if (!id || !sig) return null;
+  const expected = Buffer.from(hmac(`device:${id}`));
+  const actual = Buffer.from(sig);
+  return expected.length === actual.length && timingSafeEqual(expected, actual)
+    ? id
+    : null;
 }
 
 export async function resolveSubject(
@@ -38,19 +63,46 @@ export async function resolveSubject(
     }
   }
 
-  // IP는 원문 대신 해시로만 저장
-  const ipHash = createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY!)
-    .update(clientIp(request))
-    .digest("hex")
-    .slice(0, 32);
-  return { key: `guest:${ipHash}`, limit: GUEST_DAILY_LIMIT, isGuest: true };
+  let deviceId = readDeviceId(request);
+  let newDeviceCookie: string | undefined;
+  if (!deviceId) {
+    deviceId = randomUUID();
+    newDeviceCookie = `${deviceId}.${hmac(`device:${deviceId}`)}`;
+  }
+
+  return {
+    key: `device:${deviceId}`,
+    limit: GUEST_DAILY_LIMIT,
+    isGuest: true,
+    // IP는 원문 대신 해시로만 저장
+    ipKey: `guest-ip:${hmac(clientIp(request))}`,
+    newDeviceCookie,
+  };
+}
+
+export function attachDeviceCookie<T>(
+  response: NextResponse<T>,
+  subject: QuotaSubject,
+) {
+  if (subject.newDeviceCookie) {
+    response.cookies.set(DEVICE_COOKIE, subject.newDeviceCookie, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  }
+  return response;
 }
 
 export async function consumeQuota(subject: QuotaSubject): Promise<QuotaResult> {
-  const { data, error } = await getSupabaseAdmin().rpc("consume_ai_quota", {
+  const { data, error } = await getSupabaseAdmin().rpc("consume_ai_quota_v2", {
     p_subject: subject.key,
     p_limit: subject.limit,
     p_global_limit: GLOBAL_DAILY_LIMIT,
+    p_ip_subject: subject.ipKey ?? null,
+    p_ip_limit: subject.ipKey ? GUEST_IP_DAILY_LIMIT : null,
   });
   if (error) throw error;
   return data as QuotaResult;
@@ -58,5 +110,8 @@ export async function consumeQuota(subject: QuotaSubject): Promise<QuotaResult> 
 
 // AI 호출이 실패하면 차감한 횟수를 돌려준다
 export async function refundQuota(subject: QuotaSubject) {
-  await getSupabaseAdmin().rpc("refund_ai_quota", { p_subject: subject.key });
+  await getSupabaseAdmin().rpc("refund_ai_quota_v2", {
+    p_subject: subject.key,
+    p_ip_subject: subject.ipKey ?? null,
+  });
 }

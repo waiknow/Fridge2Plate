@@ -4,6 +4,7 @@ import {
   consumeQuota,
   refundQuota,
   resolveSubject,
+  attachDeviceCookie,
   GUEST_DAILY_LIMIT,
   USER_DAILY_LIMIT,
 } from "@/lib/ai-quota";
@@ -138,6 +139,9 @@ export async function POST(request: NextRequest) {
   }
 
   const subject = await resolveSubject(request);
+  // 처음 온 기기에는 체험판 횟수를 셀 기기 ID 쿠키를 함께 내려줌
+  const reply = (body: object, init?: ResponseInit) =>
+    attachDeviceCookie(NextResponse.json(body, init), subject);
   const logBase = {
     startedAt,
     subjectKey: subject.key,
@@ -149,24 +153,32 @@ export async function POST(request: NextRequest) {
     quota = await consumeQuota(subject);
   } catch {
     logAiRequest({ ...logBase, outcome: "quota_error" });
-    return NextResponse.json(
+    return reply(
       { error: "사용량 확인 중 오류가 발생했습니다." },
       { status: 500 },
     );
   }
 
   if (!quota.allowed) {
+    const loginHint = `로그인하면 하루 ${USER_DAILY_LIMIT}회까지 이용할 수 있어요.`;
     const error =
       quota.reason === "global"
         ? "오늘 서비스 전체 AI 사용량이 모두 소진되었어요. 내일 다시 이용해주세요."
-        : subject.isGuest
-          ? `체험판은 하루 ${GUEST_DAILY_LIMIT}회까지예요. 로그인하면 하루 ${USER_DAILY_LIMIT}회까지 이용할 수 있어요.`
-          : `AI 레시피는 하루 ${USER_DAILY_LIMIT}회까지 이용할 수 있어요. 내일 다시 이용해주세요.`;
+        : quota.reason === "ip"
+          ? `지금 접속한 네트워크에서 오늘 체험판 사용량이 모두 소진되었어요. ${loginHint}`
+          : subject.isGuest
+            ? `체험판은 하루 ${GUEST_DAILY_LIMIT}회까지예요. ${loginHint}`
+            : `AI 레시피는 하루 ${USER_DAILY_LIMIT}회까지 이용할 수 있어요. 내일 다시 이용해주세요.`;
     logAiRequest({
       ...logBase,
-      outcome: quota.reason === "global" ? "limit_global" : "limit_user",
+      outcome:
+        quota.reason === "global"
+          ? "limit_global"
+          : quota.reason === "ip"
+            ? "limit_ip"
+            : "limit_user",
     });
-    return NextResponse.json(
+    return reply(
       { error, limitReached: true, isGuest: subject.isGuest },
       { status: 429 },
     );
@@ -199,7 +211,7 @@ export async function POST(request: NextRequest) {
     if (response.stop_reason === "refusal") {
       await refundQuota(subject);
       logAiRequest({ ...usageLog, outcome: "refusal" });
-      return NextResponse.json(
+      return reply(
         { error: "AI가 이 요청에 대한 레시피 생성을 거절했습니다." },
         { status: 500 },
       );
@@ -209,7 +221,7 @@ export async function POST(request: NextRequest) {
     if (!content) {
       await refundQuota(subject);
       logAiRequest({ ...usageLog, outcome: "empty_response" });
-      return NextResponse.json(
+      return reply(
         { error: "AI 응답을 받지 못했습니다." },
         { status: 500 },
       );
@@ -224,7 +236,7 @@ export async function POST(request: NextRequest) {
     );
 
     logAiRequest({ ...usageLog, outcome: "success" });
-    return NextResponse.json({ recipes, remaining: quota.remaining });
+    return reply({ recipes, remaining: quota.remaining });
   } catch (e) {
     await refundQuota(subject).catch(() => {});
     logAiRequest({
@@ -235,6 +247,6 @@ export async function POST(request: NextRequest) {
     const message = e instanceof SyntaxError
       ? "AI 응답 파싱에 실패했습니다."
       : "레시피 생성 중 오류가 발생했습니다.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return reply({ error: message }, { status: 500 });
   }
 }
