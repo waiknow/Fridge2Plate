@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import IngredientBuyLink from "@/components/IngredientBuyLink";
+import IngredientBuyLink, {
+  hasPartnerLink,
+  PartnerDisclosure,
+} from "@/components/IngredientBuyLink";
 
 interface MissingIngredientsProps {
   missingMain: string[];
@@ -94,6 +97,8 @@ export default function MissingIngredients({
           </div>
         </div>
       )}
+
+      {hasPartnerLink([...missingMain, ...missingSauce]) && <PartnerDisclosure />}
     </div>
   );
 }

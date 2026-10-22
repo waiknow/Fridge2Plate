@@ -7,7 +7,10 @@ import { AIRecipe } from "@/lib/types";
 import YoutubeEmbed from "@/components/YoutubeEmbed";
 import MfdsRecipeDetail from "@/components/MfdsRecipeDetail";
 import { recordView } from "@/lib/history";
-import IngredientBuyLink from "@/components/IngredientBuyLink";
+import IngredientBuyLink, {
+  hasPartnerLink,
+  PartnerDisclosure,
+} from "@/components/IngredientBuyLink";
 
 function AIRecipeDetail({ id }: { id: string }) {
 
@@ -150,6 +153,9 @@ function AIRecipeDetail({ id }: { id: string }) {
             ))}
           </div>
         </div>
+        {hasPartnerLink(recipe.ingredients.filter((i) => !i.owned).map((i) => i.name)) && (
+          <PartnerDisclosure className="mt-2" />
+        )}
       </section>
 
       <section className="mb-8">
