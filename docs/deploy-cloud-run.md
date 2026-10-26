@@ -448,6 +448,13 @@ gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.serv
   - `/`, `/history` 200, 방송 셰프 영상 4개, 상세 영상 정상, 식약처 검색 정상
   - AI 레시피 1회(콩나물·계란): 국·볶음·비빔밥으로 서로 다른 조리법, 단계 8~9개, 19.7초
 
+### 6-16. 서비스 일시 중단 (2026-10-26)
+
+- 사용자 요청으로 외부 접속 차단: `gcloud run services update fridge2plate --project fridge2plate-512301 --region us-central1 --ingress internal`
+- 서비스·리비전(00011)·설정은 그대로 두고 인터넷에서 오는 요청만 막음 → 서비스 주소 접속 시 404. 요청이 없으니 AI·YouTube 비용도 생기지 않음
+- 다시 열기: 같은 명령에서 `--ingress all`
+- 참고: 이때 gcloud 기본 프로젝트가 다른 프로젝트(`friend-agent-course-512202`)로 바뀌어 있어, 명령에 `--project fridge2plate-512301`을 직접 지정함
+
 ---
 
 ## 부록: 다시 배포할 때
