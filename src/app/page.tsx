@@ -9,8 +9,9 @@ import IntroSplash from "@/components/IntroSplash";
 import AuthForm from "@/components/AuthForm";
 import FridgeLanding from "@/components/FridgeLanding";
 import IngredientInput from "@/components/IngredientInput";
+import InviteGate from "@/components/InviteGate";
 
-type Phase = "loading" | "video" | "splash" | "auth" | "main";
+type Phase = "loading" | "invite" | "video" | "splash" | "auth" | "main";
 
 const GUEST_MAX_SEARCHES = 2;
 
@@ -37,7 +38,7 @@ export default function Home() {
   const [returning, setReturning] = useState(false);
   const router = useRouter();
 
-  useEffect(() => {
+  function proceedAfterInvite() {
     const prefill = (new URLSearchParams(window.location.search).get("ingredients") || "")
       .split(",")
       .map((s) => s.trim())
@@ -60,7 +61,6 @@ export default function Home() {
           setGuestSearchCount(count);
           setPhase("main");
         } else if (guestUsed && prefill.length > 0) {
-          // 체험판 횟수를 다 쓰고 돌아온 경우: 인트로 없이 로그인 안내로
           setGuestLimitReached(true);
           setPhase("auth");
         } else {
@@ -68,6 +68,18 @@ export default function Home() {
         }
       }
     });
+  }
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("invite_verified") === "true") {
+        proceedAfterInvite();
+      } else {
+        setPhase("invite");
+      }
+    } catch {
+      setPhase("invite");
+    }
 
     const {
       data: { subscription },
@@ -129,6 +141,10 @@ export default function Home() {
   }
 
   if (phase === "loading") return null;
+
+  if (phase === "invite") {
+    return <InviteGate onVerified={proceedAfterInvite} />;
+  }
 
   const showBackground = phase === "splash" || phase === "auth";
   const guestRemaining = GUEST_MAX_SEARCHES - guestSearchCount;
