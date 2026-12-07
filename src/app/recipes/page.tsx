@@ -287,6 +287,11 @@ function RecipeResults() {
       )
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
+        if (data.inviteRequired) {
+          try { localStorage.removeItem("invite_verified"); } catch {}
+          window.location.href = "/";
+          return;
+        }
         if (res.status === 429) setLimitReached(true);
         if (!res.ok || data.error) {
           throw new Error(data.error || `HTTP ${res.status}`);
