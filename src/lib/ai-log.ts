@@ -11,6 +11,7 @@ export type AiOutcome =
   | "limit_ip"
   | "limit_global"
   | "quota_error"
+  | "auth_error"
   | "refusal"
   | "empty_response"
   | "error";

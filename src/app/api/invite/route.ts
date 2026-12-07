@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const INVITE_CODE = process.env.INVITE_CODE || "clearfridge2024";
+const INVITE_CODE = process.env.INVITE_CODE;
 
 export async function POST(request: NextRequest) {
+  if (!INVITE_CODE) {
+    return NextResponse.json(
+      { valid: false, error: "초대코드가 설정되지 않았습니다." },
+      { status: 500 },
+    );
+  }
+
   try {
     const { code } = await request.json();
     if (typeof code !== "string" || code.trim().length === 0) {

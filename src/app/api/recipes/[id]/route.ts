@@ -10,6 +10,10 @@ export async function GET(
   const { id } = await params;
   const recipeId = Number(id);
 
+  if (!Number.isInteger(recipeId) || recipeId <= 0) {
+    return NextResponse.json({ error: "잘못된 레시피 ID입니다." }, { status: 400 });
+  }
+
   const { data: row, error } = await supabase
     .from("recipes")
     .select(
@@ -23,8 +27,11 @@ export async function GET(
     .eq("id", recipeId)
     .single();
 
-  if (error || !row) {
-    return NextResponse.json({ error: "Recipe not found" }, { status: 404 });
+  if (error && error.code !== "PGRST116") {
+    return NextResponse.json({ error: "레시피 조회 중 오류가 발생했습니다." }, { status: 500 });
+  }
+  if (!row) {
+    return NextResponse.json({ error: "레시피를 찾을 수 없습니다." }, { status: 404 });
   }
 
   // nutrition은 레시피당 1개(1:1)라 객체로 오지만, 배열로 오는 경우도 대비

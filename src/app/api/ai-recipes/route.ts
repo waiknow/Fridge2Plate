@@ -141,7 +141,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const subject = await resolveSubject(request);
+  let subject;
+  try {
+    subject = await resolveSubject(request);
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith("auth_error:")) {
+      logAiRequest({ startedAt, outcome: "auth_error", ingredientCount: ingredients.length });
+      return NextResponse.json(
+        { error: "로그인이 만료되었어요. 다시 로그인해주세요.", authExpired: true },
+        { status: 401 },
+      );
+    }
+    throw e;
+  }
   // 처음 온 기기에는 체험판 횟수를 셀 기기 ID 쿠키를 함께 내려줌
   const reply = (body: object, init?: ResponseInit) =>
     attachDeviceCookie(NextResponse.json(body, init), subject);

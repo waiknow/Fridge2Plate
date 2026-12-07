@@ -61,9 +61,12 @@ export async function resolveSubject(
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
 
   if (token) {
-    const { data } = await getSupabaseAdmin().auth.getUser(token);
+    const { data, error } = await getSupabaseAdmin().auth.getUser(token);
     if (data.user) {
       return { key: `user:${data.user.id}`, limit: USER_DAILY_LIMIT, isGuest: false };
+    }
+    if (error) {
+      throw new Error(`auth_error:${error.message}`);
     }
   }
 
