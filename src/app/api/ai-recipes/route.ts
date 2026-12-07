@@ -9,6 +9,7 @@ import {
   USER_DAILY_LIMIT,
 } from "@/lib/ai-quota";
 import { logAiRequest } from "@/lib/ai-log";
+import { hasValidInviteSession } from "@/lib/invite-session";
 
 const anthropic = new Anthropic();
 
@@ -96,6 +97,14 @@ owned는 사용자가 입력한 재료만 true이고, 기본 양념과 추가로
 
 export async function POST(request: NextRequest) {
   const startedAt = Date.now();
+
+  if (!hasValidInviteSession(request)) {
+    return NextResponse.json(
+      { error: "초대코드 인증이 필요합니다.", inviteRequired: true },
+      { status: 403 },
+    );
+  }
+
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     return NextResponse.json(

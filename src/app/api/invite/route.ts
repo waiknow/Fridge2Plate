@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { setInviteSession } from "@/lib/invite-session";
 
 const INVITE_CODE = process.env.INVITE_CODE;
 
@@ -16,7 +17,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ valid: false }, { status: 400 });
     }
     const valid = code.trim().toLowerCase() === INVITE_CODE.toLowerCase();
-    return NextResponse.json({ valid });
+    if (!valid) return NextResponse.json({ valid: false });
+    const res = NextResponse.json({ valid: true });
+    return setInviteSession(res);
   } catch {
     return NextResponse.json({ valid: false }, { status: 400 });
   }

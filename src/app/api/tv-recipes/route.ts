@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { consumeApiQuota } from "@/lib/ai-quota";
+import { hasValidInviteSession } from "@/lib/invite-session";
+import type { TvVideo } from "@/lib/types";
 
 // 흑백요리사·냉장고를 부탁해 공식 유튜브 채널의 레시피 영상 (영상은 YouTube 임베드로만 재생 — 내용 복사 없음)
 
@@ -37,13 +39,7 @@ const VIDEO_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
 const SEARCH_IP_DAILY_LIMIT = 8;
 const SEARCH_GLOBAL_DAILY_LIMIT = 25;
 
-export type TvVideo = {
-  videoId: string;
-  title: string;
-  channel: string;
-  program: string;
-  views: number;
-};
+export type { TvVideo } from "@/lib/types";
 
 function decodeEntities(s: string) {
   return s
@@ -94,6 +90,10 @@ async function searchProgram(
 }
 
 export async function GET(request: NextRequest) {
+  if (!hasValidInviteSession(request)) {
+    return NextResponse.json({ videos: [] });
+  }
+
   const ingredients = (request.nextUrl.searchParams.get("ingredients") || "")
     .split(",")
     .map((s) => s.trim())
@@ -132,25 +132,32 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ videos: cached?.videos ?? [] });
   }
 
-  const found = (
-    await Promise.all(PROGRAMS.map((p) => searchProgram(apiKey, ingredients, p)))
-  ).flat();
+  let found: TvVideo[];
+  try {
+    found = (
+      await Promise.all(PROGRAMS.map((p) => searchProgram(apiKey, ingredients, p)))
+    ).flat();
+  } catch {
+    return NextResponse.json({ videos: cached?.videos ?? [] });
+  }
   const unique = [...new Map(found.map((v) => [v.videoId, v])).values()];
 
-  if (unique.length > 0) {
-    const statsUrl = new URL("https://www.googleapis.com/youtube/v3/videos");
-    statsUrl.searchParams.set("part", "statistics");
-    statsUrl.searchParams.set("id", unique.map((v) => v.videoId).join(","));
-    statsUrl.searchParams.set("key", apiKey);
-    const stats = await fetch(statsUrl.toString()).then((r) => (r.ok ? r.json() : { items: [] }));
-    const views = Object.fromEntries(
-      (stats.items || []).map((i: { id: string; statistics: { viewCount?: string } }) => [
-        i.id,
-        Number(i.statistics.viewCount || 0),
-      ]),
-    );
-    unique.forEach((v) => (v.views = views[v.videoId] || 0));
+  if (unique.length === 0) {
+    return NextResponse.json({ videos: cached?.videos ?? [] });
   }
+
+  const statsUrl = new URL("https://www.googleapis.com/youtube/v3/videos");
+  statsUrl.searchParams.set("part", "statistics");
+  statsUrl.searchParams.set("id", unique.map((v) => v.videoId).join(","));
+  statsUrl.searchParams.set("key", apiKey);
+  const stats = await fetch(statsUrl.toString()).then((r) => (r.ok ? r.json() : { items: [] }));
+  const views = Object.fromEntries(
+    (stats.items || []).map((i: { id: string; statistics: { viewCount?: string } }) => [
+      i.id,
+      Number(i.statistics.viewCount || 0),
+    ]),
+  );
+  unique.forEach((v) => (v.views = views[v.videoId] || 0));
 
   const videos = unique.sort((a, b) => b.views - a.views).slice(0, MAX_VIDEOS);
 

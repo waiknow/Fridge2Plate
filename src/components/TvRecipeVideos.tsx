@@ -2,14 +2,7 @@
 
 import { useEffect, useState } from "react";
 import YoutubeEmbed from "@/components/YoutubeEmbed";
-
-type TvVideo = {
-  videoId: string;
-  title: string;
-  channel: string;
-  program: string;
-  views: number;
-};
+import type { TvVideo } from "@/lib/types";
 
 function formatViews(n: number) {
   if (n >= 10000) return `${Math.round(n / 10000).toLocaleString()}만회`;
@@ -23,10 +16,12 @@ export default function TvRecipeVideos({ ingredients }: { ingredients: string[] 
 
   useEffect(() => {
     if (!param) return;
-    fetch(`/api/tv-recipes?ingredients=${encodeURIComponent(param)}`)
+    const ac = new AbortController();
+    fetch(`/api/tv-recipes?ingredients=${encodeURIComponent(param)}`, { signal: ac.signal })
       .then((res) => (res.ok ? res.json() : { videos: [] }))
-      .then((data) => setVideos(data.videos || []))
-      .catch(() => setVideos([]));
+      .then((data) => { if (!ac.signal.aborted) setVideos(data.videos || []); })
+      .catch(() => { if (!ac.signal.aborted) setVideos([]); });
+    return () => ac.abort();
   }, [param]);
 
   return (

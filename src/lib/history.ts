@@ -32,7 +32,7 @@ export async function recordView(entry: {
   } = await supabase.auth.getSession();
   if (!session) return;
 
-  await supabase.from("recipe_history").upsert(
+  const { error } = await supabase.from("recipe_history").upsert(
     {
       user_id: session.user.id,
       source: entry.source,
@@ -44,6 +44,9 @@ export async function recordView(entry: {
     },
     { onConflict: "user_id,source,recipe_key" },
   );
+  if (error) {
+    console.error("recipe_history upsert failed:", error.message);
+  }
 }
 
 export async function fetchHistory(limit = 50) {

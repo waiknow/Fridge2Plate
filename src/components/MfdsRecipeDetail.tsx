@@ -22,9 +22,11 @@ export default function MfdsRecipeDetail({ id }: { id: number }) {
   const [youtubeVideoId, setYoutubeVideoId] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`/api/recipes/${id}`)
+    const ac = new AbortController();
+    fetch(`/api/recipes/${id}`, { signal: ac.signal })
       .then((res) => res.json())
       .then((data) => {
+        if (ac.signal.aborted) return;
         if (data.recipe) {
           setRecipe(data.recipe);
           recordView({
@@ -38,14 +40,15 @@ export default function MfdsRecipeDetail({ id }: { id: number }) {
             },
             ingredients: userIngredients,
           }).catch(() => {});
-          fetch(`/api/youtube?q=${encodeURIComponent(data.recipe.name)}`)
+          fetch(`/api/youtube?q=${encodeURIComponent(data.recipe.name)}`, { signal: ac.signal })
             .then((res) => res.json())
-            .then((yt) => setYoutubeVideoId(yt.videoId))
+            .then((yt) => { if (!ac.signal.aborted) setYoutubeVideoId(yt.videoId); })
             .catch(() => {});
         }
       })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => { if (!ac.signal.aborted) setLoading(false); });
+    return () => ac.abort();
   }, [id]);
 
   if (loading) {

@@ -2,12 +2,6 @@ import Link from "next/link";
 import { MatchedRecipe } from "@/lib/types";
 import { isSafeImageUrl } from "@/lib/safe-image";
 
-function matchColor(rate: number) {
-  if (rate >= 70) return "text-match-high";
-  if (rate >= 40) return "text-match-mid";
-  return "text-match-low";
-}
-
 function matchBg(rate: number) {
   if (rate >= 70) return "bg-match-high";
   if (rate >= 40) return "bg-match-mid";

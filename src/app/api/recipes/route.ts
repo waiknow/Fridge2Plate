@@ -11,34 +11,41 @@ const MIN_MATCH_RATE = 50;
 
 // 식약처 레시피(약 1,200개)는 거의 바뀌지 않으므로 서버 메모리에 1시간 보관
 let cache: { recipes: RecipeSummary[]; loadedAt: number } | null = null;
+let pending: Promise<RecipeSummary[]> | null = null;
 
 async function loadRecipes(): Promise<RecipeSummary[]> {
   if (cache && Date.now() - cache.loadedAt < CACHE_TTL_MS) {
     return cache.recipes;
   }
 
-  const recipes: RecipeSummary[] = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from("recipes")
-      .select(
-        "id, name, cooking_method, category, calories, image_large, ingredients (name, amount, type)",
-      )
-      .order("id")
-      .range(from, from + PAGE_SIZE - 1);
+  if (pending) return pending;
 
-    if (error) throw error;
-    recipes.push(
-      ...((data || []) as RecipeSummary[]).map((r) => ({
-        ...r,
-        ingredients: cleanIngredients(r.ingredients || [], r.name),
-      })),
-    );
-    if (!data || data.length < PAGE_SIZE) break;
-  }
+  pending = (async () => {
+    const recipes: RecipeSummary[] = [];
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from("recipes")
+        .select(
+          "id, name, cooking_method, category, calories, image_large, ingredients (name, amount, type)",
+        )
+        .order("id")
+        .range(from, from + PAGE_SIZE - 1);
 
-  cache = { recipes, loadedAt: Date.now() };
-  return recipes;
+      if (error) throw error;
+      recipes.push(
+        ...((data || []) as RecipeSummary[]).map((r) => ({
+          ...r,
+          ingredients: cleanIngredients(r.ingredients || [], r.name),
+        })),
+      );
+      if (!data || data.length < PAGE_SIZE) break;
+    }
+
+    cache = { recipes, loadedAt: Date.now() };
+    return recipes;
+  })().finally(() => { pending = null; });
+
+  return pending;
 }
 
 export async function GET(request: NextRequest) {

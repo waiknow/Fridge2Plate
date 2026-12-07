@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { consumeApiQuota } from "@/lib/ai-quota";
+import { hasValidInviteSession } from "@/lib/invite-session";
 
 const YOUTUBE_VIDEO_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
 
@@ -9,6 +10,10 @@ const SEARCH_IP_DAILY_LIMIT = 15;
 const SEARCH_GLOBAL_DAILY_LIMIT = 40;
 
 export async function GET(request: NextRequest) {
+  if (!hasValidInviteSession(request)) {
+    return NextResponse.json({ videoId: null });
+  }
+
   const query = request.nextUrl.searchParams.get("q");
 
   if (!query || query.length > 100) {

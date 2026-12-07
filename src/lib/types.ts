@@ -70,3 +70,11 @@ export interface AIIngredient {
   amount: string;
   owned: boolean;
 }
+
+export interface TvVideo {
+  videoId: string;
+  title: string;
+  channel: string;
+  program: string;
+  views: number;
+}

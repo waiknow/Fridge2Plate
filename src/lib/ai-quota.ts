@@ -117,10 +117,19 @@ export async function consumeQuota(subject: QuotaSubject): Promise<QuotaResult> 
 
 // AI 호출이 실패하면 차감한 횟수를 돌려준다
 export async function refundQuota(subject: QuotaSubject) {
-  await getSupabaseAdmin().rpc("refund_ai_quota_v2", {
+  const { error } = await getSupabaseAdmin().rpc("refund_ai_quota_v2", {
     p_subject: subject.key,
     p_ip_subject: subject.ipKey ?? null,
   });
+  if (error) {
+    console.error(JSON.stringify({
+      severity: "ERROR",
+      message: "ai_quota refund failed",
+      event: "ai_quota_refund_error",
+      subject: subject.key,
+      error: error.message,
+    }));
+  }
 }
 
 // 유튜브 검색처럼 외부 API 하루 사용량이 정해진 기능의 횟수 제한 (서비스 전체 → IP 순서)
