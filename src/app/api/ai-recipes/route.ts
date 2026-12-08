@@ -10,90 +10,104 @@ import {
 } from "@/lib/ai-quota";
 import { logAiRequest } from "@/lib/ai-log";
 import { hasValidInviteSession } from "@/lib/invite-session";
+import {
+  searchYoutubeWithTranscripts,
+  VideoWithTranscript,
+} from "@/lib/youtube-transcript";
 
 const anthropic = new Anthropic();
 
 const MAX_INGREDIENTS = 20;
 const MAX_INGREDIENT_LENGTH = 30;
 
-const RECIPES_SCHEMA = {
-  type: "object",
-  properties: {
-    recipes: {
+function buildSchema(withVideoId: boolean) {
+  const properties: Record<string, unknown> = {
+    name: { type: "string" },
+    description: { type: "string" },
+    difficulty: { type: "string", enum: ["쉬움", "보통", "어려움"] },
+    cooking_time: { type: "string" },
+    servings: { type: "string" },
+    ingredients: {
       type: "array",
       items: {
         type: "object",
         properties: {
           name: { type: "string" },
-          description: { type: "string" },
-          difficulty: { type: "string", enum: ["쉬움", "보통", "어려움"] },
-          cooking_time: { type: "string" },
-          servings: { type: "string" },
-          ingredients: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                name: { type: "string" },
-                amount: { type: "string" },
-                owned: { type: "boolean" },
-              },
-              required: ["name", "amount", "owned"],
-              additionalProperties: false,
-            },
-          },
-          steps: { type: "array", items: { type: "string" } },
-          tip: { type: "string" },
+          amount: { type: "string" },
+          owned: { type: "boolean" },
         },
-        required: [
-          "name",
-          "description",
-          "difficulty",
-          "cooking_time",
-          "servings",
-          "ingredients",
-          "steps",
-          "tip",
-        ],
+        required: ["name", "amount", "owned"],
         additionalProperties: false,
       },
     },
-  },
-  required: ["recipes"],
-  additionalProperties: false,
-};
+    steps: { type: "array", items: { type: "string" } },
+    tip: { type: "string" },
+  };
+  const required = [
+    "name",
+    "description",
+    "difficulty",
+    "cooking_time",
+    "servings",
+    "ingredients",
+    "steps",
+    "tip",
+  ];
 
-// experiments/rsi-prompt 실험의 v1 지시문 (확인용 재료 평균 4.00 → 4.25)
-const SYSTEM_PROMPT = `당신은 한국 가정식 요리 전문가입니다.
-사용자가 가진 재료를 알려주면, 그 재료로 만들 수 있는 한국 가정식 레시피 3개를 추천하세요.
+  if (withVideoId) {
+    properties.source_video_id = { type: "string" };
+    required.splice(1, 0, "source_video_id");
+  }
 
-규칙:
-1. 재료 활용: 사용자가 입력한 재료를 각 레시피의 주재료로 쓰고, 1인분 기준으로 충분한 양을 쓰세요. 부재료 수준으로만 쓰지 마세요. 추가로 사야 할 재료는 레시피당 최대 1~2개로 제한하고, 기본 양념(소금, 설탕, 간장, 고추장, 고춧가루, 된장, 참기름, 식용유, 후추, 다진 마늘, 깨 등)과 밥은 있다고 가정하세요.
-2. 다양성: 3개 레시피는 조리법(볶음, 조림, 찌개·국, 전·부침, 구이, 찜, 무침, 밥·면 등)과 메뉴 유형(반찬, 국물요리, 한그릇 식사, 부침 등)이 모두 서로 달라야 합니다. 같은 조리법이나 비슷한 맛(예: 간장 베이스만 반복)을 두 번 쓰지 마세요. 재료가 적어도 썰기·익힘·양념을 달리해 차별화하세요.
-3. 한국 가정식: 한국 가정에서 흔히 먹는 메뉴와 맛으로 구성하고, 일식·양식풍 메뉴는 피하세요.
-4. 현실성: 2인분 기준으로 분량과 시간이 그럴듯해야 합니다. 국물요리는 물 양에 맞춰 간을 정하고, 육수 재료가 없으면 맛을 낼 방법(재료 먼저 볶기, 된장·국간장 활용 등)을 쓰세요. 소금·기름 등 단계에 나오는 모든 재료를 ingredients에 넣고, 간장과 소금을 중복으로 쓸 때는 간이 세지 않게 양을 조절하세요.
-5. 조리 순서의 구체성: 초보도 따라 할 수 있게 각 단계에 불 세기(약불·중불·센불), 시간(분·초), 상태 기준(색, 투명해질 때까지, 국물이 반으로 줄 때까지 등)을 쓰세요. 재료 썰기는 크기를 수치로(예: 0.5cm 두께, 4cm 길이) 쓰고, 팬 예열, 물·양념을 넣는 순서를 단계별로 나눠 쓰세요. 한 단계에 한두 동작만 담고, 앞뒤가 모순되는 지시(예: 뚜껑 덮고 끼얹기)는 피하세요.
-6. tip에는 남은 재료 보관법이나 간·맛 조절 방법처럼 실용적인 내용을 쓰세요.
-
-반드시 아래 JSON 형식으로만 응답하세요. 다른 텍스트 없이 JSON만 출력하세요:
-{
-  "recipes": [
-    {
-      "name": "레시피 이름",
-      "description": "한 줄 설명",
-      "difficulty": "쉬움|보통|어려움",
-      "cooking_time": "약 20분",
-      "servings": "2인분",
-      "ingredients": [
-        { "name": "재료명", "amount": "분량", "owned": true/false }
-      ],
-      "steps": ["1단계 설명", "2단계 설명"],
-      "tip": "요리 팁 한 줄"
-    }
-  ]
+  return {
+    type: "object",
+    properties: {
+      recipes: {
+        type: "array",
+        items: {
+          type: "object",
+          properties,
+          required,
+          additionalProperties: false,
+        },
+      },
+    },
+    required: ["recipes"],
+    additionalProperties: false,
+  };
 }
 
-owned는 사용자가 입력한 재료만 true이고, 기본 양념과 추가로 필요한 재료는 모두 false입니다.`;
+function buildGroundedPrompt(
+  videos: VideoWithTranscript[],
+  ingredients: string[],
+) {
+  const videoRefs = videos
+    .map(
+      (v, i) =>
+        `[영상 ${i + 1}] videoId: "${v.videoId}" — "${v.title}"\n설명: ${v.transcript}`,
+    )
+    .join("\n\n");
+
+  return `당신은 한국 가정식 요리 전문가입니다. 아래 유튜브 요리 영상 설명을 근거로, 사용자가 입력한 재료를 레시피의 중심(주재료)으로 쓰는 한국 가정식 레시피 3개를 추천하세요.
+
+## 참고 유튜브 영상
+${videoRefs}
+
+작성 절차:
+1. 각 영상 설명에서 재료 목록, 분량, 조리 순서, 불 세기, 시간을 파악하세요.
+2. 조리법 분류(볶음, 조림, 찌개·국, 전·부침, 구이, 찜, 무침, 밥 중 택1)를 레시피 3개에 서로 다르게 정하세요. 같은 분류나 같은 메뉴 종류를 두 번 쓰지 마세요.
+3. 아래 규칙에 따라 각 레시피를 작성한 뒤, 3개가 조리법·메뉴 종류에서 겹치지 않는지 확인하세요.
+
+규칙:
+1. 레시피의 재료와 분량은 영상 설명에 있는 것을 그대로 반영하세요. 임의로 줄이거나 빼지 말고, 영상 설명에 없는 재료·분량·조리 단계를 새로 만들지 마세요. 인분이 다르면 2인분으로 환산하세요.
+2. source_video_id에는 근거로 삼은 영상의 videoId를 정확히 넣으세요. 레시피 3개 중 최소 2개는 반드시 videoId를 넣으세요. 영상 설명에 재료와 조리법이 전혀 없어 근거로 쓸 수 없는 경우에만 빈 문자열을 넣으세요.
+3. 입력 재료를 주재료로 충실히 쓰고, 추가로 구매해야 하는 재료는 최소화하세요. owned는 사용자가 입력한 재료에만 true로 표기하고, 나머지는 false로 하세요.
+4. 조리 순서는 초보자도 따라 할 수 있도록 단계마다 불 세기(약불·중불·센불), 시간(분·초), 뒤집기나 익힘의 기준을 구체적으로 쓰세요. '적당히', '노릇하게'만 쓰지 말고 확인 기준을 함께 쓰세요.
+5. 분량은 '적당량', '약간'처럼 모호하게 두지 말고, 영상 설명의 수치를 그대로 쓰거나 2인분 기준 g·개·큰술 등으로 명확히 적으세요.
+6. 한국 가정에서 흔히 만들어 먹는 메뉴와 맛이어야 하며, 가정집 부엌에서 실제로 만들 수 있고 맛 조합·분량·시간이 현실적이어야 합니다.
+
+응답은 아래 JSON 형식으로만 출력하세요. 필드는 name, source_video_id, description, difficulty, cooking_time, servings, ingredients[name, amount, owned], steps, tip입니다. ingredients의 owned는 입력 재료이면 true, 아니면 false입니다.`;
+}
 
 export async function POST(request: NextRequest) {
   const startedAt = Date.now();
@@ -163,7 +177,6 @@ export async function POST(request: NextRequest) {
     }
     throw e;
   }
-  // 처음 온 기기에는 체험판 횟수를 셀 기기 ID 쿠키를 함께 내려줌
   const reply = (body: object, init?: ResponseInit) =>
     attachDeviceCookie(NextResponse.json(body, init), subject);
   const logBase = {
@@ -209,18 +222,50 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // 유튜브 자막 기반 레시피 생성: 재료로 유튜브 검색 → 자막 추출 → AI가 자막 참고하여 생성
+    const youtubeApiKey = process.env.YOUTUBE_API_KEY;
+    let videos: VideoWithTranscript[] = [];
+    if (youtubeApiKey && youtubeApiKey !== "your_youtube_api_key_here") {
+      try {
+        videos = await Promise.race([
+          searchYoutubeWithTranscripts(
+            ingredients.join(" "),
+            youtubeApiKey,
+            5,
+          ),
+          new Promise<VideoWithTranscript[]>((resolve) =>
+            setTimeout(() => resolve([]), 8000),
+          ),
+        ]);
+      } catch {
+        // 유튜브 실패 시 순수 AI 생성으로 폴백
+      }
+    }
+
+    if (videos.length === 0) {
+      await refundQuota(subject).catch(() => {});
+      logAiRequest({ ...logBase, outcome: "no_youtube" });
+      return reply(
+        { error: "관련 유튜브 영상을 찾지 못해 레시피를 만들 수 없었어요. 다른 재료로 시도해보세요." },
+        { status: 500 },
+      );
+    }
+
+    const systemPrompt = buildGroundedPrompt(videos, ingredients);
+    const schema = buildSchema(true);
+
     const userMessage = `냉장고에 있는 재료: ${ingredients.join(", ")}`;
 
     const response = await anthropic.beta.messages.create({
-      model: "claude-sonnet-5-5",
+      model: "claude-haiku-5-5",
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      system: SYSTEM_PROMPT,
+      system: systemPrompt,
       messages: [{ role: "user", content: userMessage }],
       output_config: {
         effort: "low",
-        format: { type: "json_schema", schema: RECIPES_SCHEMA },
+        format: { type: "json_schema", schema },
       },
     });
 
@@ -252,17 +297,38 @@ export async function POST(request: NextRequest) {
     }
 
     const parsed = JSON.parse(content);
-    const recipes = parsed.recipes.map(
-      (r: Record<string, unknown>, idx: number) => ({
-        ...r,
-        id: `ai-${Date.now()}-${idx}`,
-      }),
-    );
+    const videoIdSet = new Set(videos.map((v) => v.videoId));
+    const recipes = parsed.recipes
+      .map((r: Record<string, unknown>, idx: number) => {
+        const sourceVideoId =
+          typeof r.source_video_id === "string" &&
+          r.source_video_id !== "" &&
+          videoIdSet.has(r.source_video_id)
+            ? r.source_video_id
+            : undefined;
+        if (!sourceVideoId) return null;
+        return {
+          ...r,
+          id: `ai-${Date.now()}-${idx}`,
+          source_video_id: sourceVideoId,
+        };
+      })
+      .filter(Boolean);
+
+    if (recipes.length === 0) {
+      await refundQuota(subject).catch(() => {});
+      logAiRequest({ ...usageLog, outcome: "no_verified" });
+      return reply(
+        { error: "유튜브 검증된 레시피를 만들지 못했어요. 다시 시도해보세요." },
+        { status: 500 },
+      );
+    }
 
     logAiRequest({ ...usageLog, outcome: "success" });
     return reply({ recipes, remaining: quota.remaining });
   } catch (e) {
     await refundQuota(subject).catch(() => {});
+    console.error("ai-recipes error:", e instanceof Error ? e.message : e);
     logAiRequest({
       ...logBase,
       outcome: "error",

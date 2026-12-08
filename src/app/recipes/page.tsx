@@ -38,8 +38,13 @@ function AIRecipeCard({ recipe }: { recipe: AIRecipe }) {
             {recipe.difficulty}
           </span>
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">
-          ⏱ {recipe.cooking_time} · 🍽 {recipe.servings}
+        <p className="mt-1 text-xs text-muted-foreground flex items-center gap-2">
+          <span>⏱ {recipe.cooking_time} · 🍽 {recipe.servings}</span>
+          {recipe.source_video_id && (
+            <span className="px-1.5 py-0.5 bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400 rounded font-medium">
+              ▶ 유튜브 검증
+            </span>
+          )}
         </p>
         <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
           {recipe.description}

@@ -1,8 +1,8 @@
 import { createHash } from "crypto";
 
-// Sonnet 5.5 단가 (달러 / 100만 토큰)
-const INPUT_PRICE = 2;
-const OUTPUT_PRICE = 10;
+// Haiku 5.5 단가 (달러 / 100만 토큰)
+const INPUT_PRICE = 0.8;
+const OUTPUT_PRICE = 4;
 
 export type AiOutcome =
   | "success"
@@ -14,6 +14,8 @@ export type AiOutcome =
   | "auth_error"
   | "refusal"
   | "empty_response"
+  | "no_youtube"
+  | "no_verified"
   | "error";
 
 type AiLogFields = {

@@ -32,10 +32,14 @@ function AIRecipeDetail({ id }: { id: string }) {
           ingredients: parsed.ingredients.filter((i) => i.owned).map((i) => i.name),
         }).catch(() => {});
 
-        fetch(`/api/youtube?q=${encodeURIComponent(parsed.name)}`)
-          .then((res) => res.json())
-          .then((yt) => setYoutubeVideoId(yt.videoId))
-          .catch(() => {});
+        if (parsed.source_video_id) {
+          setYoutubeVideoId(parsed.source_video_id);
+        } else {
+          fetch(`/api/youtube?q=${encodeURIComponent(parsed.name)}`)
+            .then((res) => res.json())
+            .then((yt) => setYoutubeVideoId(yt.videoId))
+            .catch(() => {});
+        }
       }
     } catch {}
     setLoading(false);
@@ -99,6 +103,11 @@ function AIRecipeDetail({ id }: { id: string }) {
         <span className="text-sm px-3 py-1 bg-tag-bg text-tag-text rounded-full font-medium">
           ✨ AI 추천
         </span>
+        {recipe.source_video_id && (
+          <span className="text-sm px-3 py-1 bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400 rounded-full font-medium">
+            ▶ 유튜브 검증
+          </span>
+        )}
         <span className="text-sm px-3 py-1 bg-muted text-muted-foreground rounded-full">
           {recipe.difficulty}
         </span>
