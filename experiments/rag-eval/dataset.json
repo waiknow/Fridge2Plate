@@ -1,0 +1,12 @@
+[
+  { "id": 1, "ingredients": ["감자", "소고기"], "note": "흔한 조합, DB 매칭 많을 것" },
+  { "id": 2, "ingredients": ["김치", "돼지고기", "두부"], "note": "한식 대표 조합" },
+  { "id": 3, "ingredients": ["계란", "파"], "note": "최소 재료" },
+  { "id": 4, "ingredients": ["닭가슴살", "양파", "당근"], "note": "다이어트 식단" },
+  { "id": 5, "ingredients": ["오징어", "양배추"], "note": "해산물+채소" },
+  { "id": 6, "ingredients": ["시금치", "된장"], "note": "전통 한식 재료" },
+  { "id": 7, "ingredients": ["고구마", "우유"], "note": "비전형 조합, DB 매칭 적을 것" },
+  { "id": 8, "ingredients": ["참치캔", "김치", "밥"], "note": "자취생 재료" },
+  { "id": 9, "ingredients": ["새우", "브로콜리", "마늘"], "note": "볶음 재료" },
+  { "id": 10, "ingredients": ["떡", "어묵", "대파"], "note": "분식 재료" }
+]
