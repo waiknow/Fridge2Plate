@@ -3,8 +3,8 @@
 
 export const APP_VERSION = "0.1.0";
 
-export const OPERATOR_NAME = ""; // 운영자(개인 또는 사업자) 이름
-export const CONTACT_EMAIL = ""; // 문의·개인정보 보호책임자 연락 메일
+export const OPERATOR_NAME = "wAIknow"; // 운영자(개인 또는 사업자) 이름
+export const CONTACT_EMAIL = "hello@waiknow.com"; // 문의·개인정보 보호책임자 연락 메일
 
 export const POLICY_EFFECTIVE_DATE = "2026-12-09";
 

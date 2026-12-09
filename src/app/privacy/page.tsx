@@ -70,8 +70,7 @@ export default function PrivacyPage() {
         <h2>3. 보유 및 이용 기간</h2>
         <ul>
           <li>회원 정보와 본 레시피 기록: 회원 탈퇴 시까지. 탈퇴하면 지체 없이 삭제합니다.</li>
-          <li>회원의 AI 이용 횟수 기록: 회원 탈퇴 시 함께 삭제합니다.</li>
-          <li>체험판 이용 횟수 기록: {orTodo("")} (보관 기간을 정해 기재)</li>
+          <li>AI 레시피 등 이용 횟수 기록(회원·체험판): 30일 보관 후 자동 삭제합니다. 회원은 탈퇴 시 즉시 삭제합니다.</li>
           <li>본 레시피 기록은 회원이 마이 화면이나 기록 화면에서 언제든 직접 삭제할 수 있습니다.</li>
         </ul>
       </section>
@@ -91,7 +90,7 @@ export default function PrivacyPage() {
             <tr>
               <td>Supabase Inc.</td>
               <td>회원 인증, 데이터베이스 저장</td>
-              <td>1번의 회원·이용 기록·사용량 정보 (저장 지역: {orTodo("")})</td>
+              <td>1번의 회원·이용 기록·사용량 정보 (저장 지역: 대한민국 서울)</td>
             </tr>
             <tr>
               <td>Vercel Inc. (미국)</td>
