@@ -10,8 +10,8 @@ export default function IntroSplash({
   const [fading, setFading] = useState(false);
 
   useEffect(() => {
-    const fadeTimer = setTimeout(() => setFading(true), 4000);
-    const doneTimer = setTimeout(() => onComplete(), 4800);
+    const fadeTimer = setTimeout(() => setFading(true), 2000);
+    const doneTimer = setTimeout(() => onComplete(), 2600);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(doneTimer);

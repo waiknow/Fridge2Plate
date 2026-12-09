@@ -8,6 +8,7 @@ import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import { setHomeNavVisible } from "@/lib/nav-visibility";
 import IntroSplash from "@/components/IntroSplash";
+import IntroVideo from "@/components/IntroVideo";
 import AuthForm from "@/components/AuthForm";
 import HomeFeed from "@/components/home/HomeFeed";
 import IngredientSearchPanel from "@/components/home/IngredientSearchPanel";
@@ -21,12 +22,40 @@ function todayKey() {
   return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 }
 
+// 사파리 사생활 보호 모드·일부 앱 내장 브라우저는 기기 저장 공간 접근을 막아 오류를 낸다.
+// 그래도 화면이 멈추지 않도록 오류를 삼킨다.
+const store = {
+  get(key: string): string | null {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set(key: string, value: string) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {}
+  },
+};
+
 function readGuestCount() {
-  if (localStorage.getItem("guestSearchDate") !== todayKey()) {
-    localStorage.setItem("guestSearchDate", todayKey());
-    localStorage.setItem("guestSearchCount", "0");
+  if (store.get("guestSearchDate") !== todayKey()) {
+    store.set("guestSearchDate", todayKey());
+    store.set("guestSearchCount", "0");
   }
-  return parseInt(localStorage.getItem("guestSearchCount") || "0", 10);
+  return parseInt(store.get("guestSearchCount") || "0", 10) || 0;
+}
+
+// 로그인 확인이 오래 걸리거나 실패하면 "로그인 안 됨"으로 보고 진행 (빈 화면 방지)
+async function getSessionSafe(): Promise<Session | null> {
+  try {
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000));
+    const check = supabase.auth.getSession().then(({ data }) => data.session);
+    return await Promise.race([check, timeout]);
+  } catch {
+    return null;
+  }
 }
 
 const RECOMMENDED_INGREDIENTS = ["감자", "시금치", "고구마", "버섯", "닭가슴살"];
@@ -120,13 +149,13 @@ export default function Home() {
       window.history.replaceState(null, "", "/");
     }
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    getSessionSafe().then((session) => {
       if (session) {
         enterWithSession(session);
       } else if (wantsLogin) {
         setPhase("auth");
       } else {
-        const guestUsed = localStorage.getItem("guestUsed") === "true";
+        const guestUsed = store.get("guestUsed") === "true";
         const count = readGuestCount();
 
         if (guestUsed && count < GUEST_MAX_SEARCHES) {
@@ -175,7 +204,7 @@ export default function Home() {
   }, []);
 
   function handleGuestMode() {
-    localStorage.setItem("guestUsed", "true");
+    store.set("guestUsed", "true");
     setIsGuest(true);
     setGuestSearchCount(readGuestCount());
     setGuestLimitReached(false);
@@ -194,7 +223,7 @@ export default function Home() {
       }
       const newCount = guestSearchCount + 1;
       setGuestSearchCount(newCount);
-      localStorage.setItem("guestSearchCount", String(newCount));
+      store.set("guestSearchCount", String(newCount));
     }
 
     const query = encodeURIComponent(ingredients.join(","));
@@ -206,34 +235,18 @@ export default function Home() {
     setPhase("video");
   }
 
-  if (phase === "loading") return null;
+  // 로그인 확인 중: 빈 화면 대신 앱 이름을 보여 준다
+  if (phase === "loading") {
+    return (
+      <div className="fixed inset-0 z-30 flex items-center justify-center bg-background">
+        <p className="text-lg font-bold text-foreground/70 animate-pulse">냉장고를 털어라</p>
+      </div>
+    );
+  }
 
 
   if (phase === "video") {
-    return (
-      <div className="fixed inset-0 z-30 bg-black flex items-center justify-center">
-        <video
-          src="/open.mp4"
-          playsInline
-          onEnded={handleVideoComplete}
-          ref={(el) => {
-            // 화면이 다시 그려질 때마다 재생을 다시 시작하지 않도록 한 번만 실행
-            if (!el || el.dataset.started) return;
-            el.dataset.started = "1";
-            el.playbackRate = 1.4;
-            el.muted = false;
-            el.play().catch((err: DOMException) => {
-              // 소리 있는 자동 재생이 막힌 경우에만 소리 없이 다시 재생.
-              // 재생 중 화면이 바뀌어 멈춘 경우(AbortError)는 무시
-              if (err.name !== "NotAllowedError") return;
-              el.muted = true;
-              el.play().catch(() => {});
-            });
-          }}
-          className="w-full h-full object-cover"
-        />
-      </div>
-    );
+    return <IntroVideo onComplete={handleVideoComplete} />;
   }
 
   if (phase === "splash" || phase === "auth" || phase === "pending") {
@@ -244,6 +257,7 @@ export default function Home() {
             src="/intro-bg.jpg"
             alt="세련된 주방"
             fill
+            sizes="100vw"
             className="object-cover"
             priority
           />
