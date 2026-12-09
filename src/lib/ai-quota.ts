@@ -1,5 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+import type { User } from "@supabase/supabase-js";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export const USER_DAILY_LIMIT = 10;
@@ -16,6 +17,8 @@ export type QuotaSubject = {
   key: string;
   limit: number;
   isGuest: boolean;
+  // 로그인 사용자일 때 (승인 여부 확인용)
+  user?: User;
   ipKey?: string;
   // 처음 온 기기라면 응답에 심어 줄 기기 ID 쿠키 값
   newDeviceCookie?: string;
@@ -63,7 +66,7 @@ export async function resolveSubject(
   if (token) {
     const { data, error } = await getSupabaseAdmin().auth.getUser(token);
     if (data.user) {
-      return { key: `user:${data.user.id}`, limit: USER_DAILY_LIMIT, isGuest: false };
+      return { key: `user:${data.user.id}`, limit: USER_DAILY_LIMIT, isGuest: false, user: data.user };
     }
     if (error) {
       throw new Error(`auth_error:${error.message}`);

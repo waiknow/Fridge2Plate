@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { consumeApiQuota } from "@/lib/ai-quota";
-import { hasValidInviteSession } from "@/lib/invite-session";
 import type { TvVideo } from "@/lib/types";
 
 // 흑백요리사·냉장고를 부탁해 공식 유튜브 채널의 레시피 영상 (영상은 YouTube 임베드로만 재생 — 내용 복사 없음)
@@ -90,10 +89,6 @@ async function searchProgram(
 }
 
 export async function GET(request: NextRequest) {
-  if (!hasValidInviteSession(request)) {
-    return NextResponse.json({ videos: [] });
-  }
-
   const ingredients = (request.nextUrl.searchParams.get("ingredients") || "")
     .split(",")
     .map((s) => s.trim())

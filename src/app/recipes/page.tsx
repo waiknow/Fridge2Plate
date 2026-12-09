@@ -325,8 +325,7 @@ function RecipeResults() {
       )
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
-        if (data.inviteRequired) {
-          try { localStorage.removeItem("invite_verified"); } catch {}
+        if (data.approvalRequired) {
           window.location.href = "/";
           return;
         }

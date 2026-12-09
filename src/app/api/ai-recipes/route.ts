@@ -9,7 +9,7 @@ import {
   USER_DAILY_LIMIT,
 } from "@/lib/ai-quota";
 import { logAiRequest } from "@/lib/ai-log";
-import { hasValidInviteSession } from "@/lib/invite-session";
+import { getApprovalStatus } from "@/lib/approval";
 import {
   searchYoutubeWithTranscripts,
   VideoWithTranscript,
@@ -112,13 +112,6 @@ ${videoRefs}
 export async function POST(request: NextRequest) {
   const startedAt = Date.now();
 
-  if (!hasValidInviteSession(request)) {
-    return NextResponse.json(
-      { error: "초대코드 인증이 필요합니다.", inviteRequired: true },
-      { status: 403 },
-    );
-  }
-
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
@@ -177,6 +170,15 @@ export async function POST(request: NextRequest) {
     }
     throw e;
   }
+
+  // 로그인 사용자는 관리자 승인을 받아야 쓸 수 있다 (로그인하지 않은 체험판은 기기·IP 횟수 제한만 적용)
+  if (subject.user && (await getApprovalStatus(subject.user)) !== "approved") {
+    return NextResponse.json(
+      { error: "관리자 승인 후 이용할 수 있어요.", approvalRequired: true },
+      { status: 403 },
+    );
+  }
+
   const reply = (body: object, init?: ResponseInit) =>
     attachDeviceCookie(NextResponse.json(body, init), subject);
   const logBase = {

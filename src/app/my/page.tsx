@@ -15,6 +15,12 @@ const PROVIDER_LABEL: Record<string, { label: string; className: string }> = {
   kakao: { label: "카카오", className: "bg-[#FEE500] text-[#3C1E1E]" },
 };
 
+const APPROVAL_LABEL: Record<string, string> = {
+  approved: "승인됨",
+  pending: "승인 대기",
+  rejected: "승인 거절",
+};
+
 function displayName(user: User) {
   const m = user.user_metadata || {};
   return (m.full_name || m.name || m.nickname || m.preferred_username || user.email?.split("@")[0] || "사용자") as string;
@@ -58,6 +64,7 @@ export default function MyPage() {
   const [recent, setRecent] = useState<HistoryItem[]>([]);
   const [historyCount, setHistoryCount] = useState<number | null>(null);
   const [aiRemaining, setAiRemaining] = useState<{ remaining: number; limit: number } | null>(null);
+  const [approval, setApproval] = useState<{ status: string; isAdmin: boolean } | null>(null);
   const [showMyData, setShowMyData] = useState(false);
   const [showWithdraw, setShowWithdraw] = useState(false);
 
@@ -76,6 +83,13 @@ export default function MyPage() {
         .from("recipe_history")
         .select("id", { count: "exact", head: true })
         .then(({ count }) => setHistoryCount(count ?? 0));
+
+      fetch("/api/approval", { headers: { Authorization: `Bearer ${session.access_token}` } })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d) setApproval({ status: d.status, isAdmin: !!d.isAdmin });
+        })
+        .catch(() => {});
 
       fetch("/api/account", { headers: { Authorization: `Bearer ${session.access_token}` } })
         .then((r) => (r.ok ? r.json() : null))
@@ -262,6 +276,10 @@ export default function MyPage() {
               <dd>{formatDate(u.created_at)}</dd>
             </div>
             <div className="flex justify-between gap-4">
+              <dt className="text-muted-foreground shrink-0">가입 승인</dt>
+              <dd>{APPROVAL_LABEL[approval?.status ?? ""] ?? "-"}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
               <dt className="text-muted-foreground shrink-0">본 레시피 기록</dt>
               <dd>{historyCount ?? "-"}개 (레시피 이름, 입력한 재료, 본 시각)</dd>
             </div>
@@ -277,6 +295,15 @@ export default function MyPage() {
         <MenuRow href="/privacy" label="개인정보처리방침" />
         <MenuRow href="/terms" label="이용약관" />
       </div>
+
+      {approval?.isAdmin && (
+        <>
+          <h2 className="section-header">관리자</h2>
+          <div className="bg-white rounded-2xl border border-border overflow-hidden">
+            <MenuRow href="/admin" label="가입 승인 관리" />
+          </div>
+        </>
+      )}
 
       {/* ⑤ 앱 정보 */}
       <h2 className="section-header">앱 정보</h2>

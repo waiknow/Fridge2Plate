@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, KeyboardEvent } from "react";
+import { useState, FormEvent } from "react";
 
 const MAX_INGREDIENTS = 20;
 const MAX_LENGTH = 30;
@@ -28,37 +28,29 @@ export default function IngredientInput({
     setInput("");
   }
 
-  function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-    if (e.key === "Enter" && input.trim()) {
-      e.preventDefault();
-      addIngredient(input);
-    }
-  }
-
-  function handleAdd() {
-    addIngredient(input);
+  // 엔터(모바일 키보드의 완료·이동 키 포함)로 추가. form 제출을 쓰면 한글 조합이 끝난 뒤 한 번만 처리된다.
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const field = e.currentTarget.elements.namedItem("ingredient") as HTMLInputElement | null;
+    addIngredient(field?.value ?? input);
   }
 
   return (
     <div>
-      <div className="flex gap-2">
+      <form onSubmit={handleSubmit}>
         <input
           type="text"
+          name="ingredient"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={"재료를 입력해보세요"}
-          className="flex-1 px-5 py-3.5 rounded-full border border-border bg-muted text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition text-sm"
+          enterKeyHint="done"
+          autoComplete="off"
+          disabled={isFull}
+          placeholder={"재료를 입력하고 엔터를 눌러주세요"}
+          aria-label="재료 입력 (엔터로 추가)"
+          className="w-full px-5 py-3.5 rounded-full border border-border bg-muted text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition text-sm disabled:opacity-50"
         />
-        <button
-          onClick={handleAdd}
-          disabled={!input.trim() || isFull}
-          className="px-5 py-3.5 bg-primary text-primary-foreground rounded-full font-semibold text-sm hover:bg-primary/90 disabled:opacity-30 disabled:cursor-not-allowed transition active:scale-95"
-        >
-          {"추가"}
-        </button>
-      </div>
+      </form>
       {isFull && (
         <p className="text-xs text-match-low mt-2 ml-2">
           {"재료는 최대"} {MAX_INGREDIENTS}{"개까지 입력할 수 있어요"}

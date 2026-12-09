@@ -29,7 +29,7 @@ const tabs = [
 
 function resolveActive(pathname: string): string {
   // 기록(/history)·약관 화면은 마이에서 들어가므로 마이 탭으로 표시, 나머지(검색 결과·레시피 상세)는 홈
-  if (["/my", "/history", "/privacy", "/terms"].includes(pathname)) return "my";
+  if (["/my", "/history", "/privacy", "/terms", "/admin"].includes(pathname)) return "my";
   return "home";
 }
 
