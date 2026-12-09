@@ -1,21 +1,23 @@
 @import "tailwindcss";
 
+/* 미니멀 라이트 — 코랄 액센트 */
 :root {
   --background: #ffffff;
-  --foreground: #1c1917;
-  --card: #ffffff;
-  --card-foreground: #1c1917;
-  --primary: #ea580c;
+  --foreground: #1a1a1a;
+  --card: #f5f5f5;
+  --card-foreground: #1a1a1a;
+  --primary: #d4603a;
   --primary-foreground: #ffffff;
-  --muted: #f5f5f4;
-  --muted-foreground: #78716c;
-  --border: #e7e5e4;
-  --accent: #fed7aa;
-  --tag-bg: #ffedd5;
-  --tag-text: #c2410c;
-  --match-high: #16a34a;
-  --match-mid: #eab308;
-  --match-low: #dc2626;
+  --muted: #f5f5f5;
+  --muted-foreground: #888888;
+  --border: #ebebeb;
+  --accent: rgba(212, 96, 58, 0.1);
+  --tag-bg: rgba(212, 96, 58, 0.1);
+  --tag-text: #d4603a;
+  --match-high: #3b9e4f;
+  --match-mid: #b08c28;
+  --match-low: #d44040;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -34,7 +36,7 @@
   --color-match-high: var(--match-high);
   --color-match-mid: var(--match-mid);
   --color-match-low: var(--match-low);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-noto-sans-kr);
 }
 
 body {
@@ -53,40 +55,8 @@ body {
   }
 }
 
-@keyframes bounce-slow {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
 .animate-fade-in {
-  animation: fade-in 0.8s ease-out both;
-}
-
-.animate-bounce-slow {
-  animation: bounce-slow 2s ease-in-out infinite;
-}
-
-@keyframes subtitle-in {
-  from {
-    opacity: 0;
-    letter-spacing: 0.5em;
-  }
-  to {
-    opacity: 1;
-    letter-spacing: 0.2em;
-  }
-}
-
-.animate-subtitle-in {
-  animation: subtitle-in 1s ease-out 0.6s both;
-}
-
-.duration-800 {
-  transition-duration: 800ms;
+  animation: fade-in 0.6s ease-out both;
 }
 
 /* 로딩 자리표시 (반짝이는 회색 막대) */
@@ -123,6 +93,184 @@ body {
 
 .animate-tip-in {
   animation: tip-in 0.4s ease-out both;
+}
+
+/* 카드 호버 효과 */
+.card-glow:hover {
+  box-shadow: 0 4px 24px rgba(212, 96, 58, 0.08);
+  border-color: rgba(212, 96, 58, 0.15);
+}
+
+/* 바텀시트 오버레이 */
+.bs-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.bs-overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 바텀시트 패널 */
+.bs-sheet {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 51;
+  background: #fff;
+  border-radius: 20px 20px 0 0;
+  max-height: 85vh;
+  overflow-y: auto;
+  transform: translateY(100%);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.12);
+}
+.bs-sheet.show {
+  transform: translateY(0);
+}
+.bs-sheet::-webkit-scrollbar {
+  width: 0;
+}
+
+/* 바텀시트 드래그 핸들 */
+.bs-handle {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 4px;
+  cursor: grab;
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 5;
+  border-radius: 20px 20px 0 0;
+}
+.bs-handle::before {
+  content: "";
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: #ddd;
+}
+
+/* 플로팅 하단 네비게이션 — iOS 27 스타일 */
+.bottom-nav {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: calc(100% - 48px);
+  max-width: 400px;
+  height: 64px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.08),
+    0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 6px;
+}
+
+@media (min-width: 768px) {
+  .bottom-nav {
+    max-width: 440px;
+  }
+}
+
+/* VLive 스타일 — 대문자 굵은 섹션 헤더 */
+.section-header {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--foreground);
+  padding: 20px 0 10px;
+}
+.section-header .accent {
+  color: var(--primary);
+  margin-left: 6px;
+  font-weight: 700;
+}
+.section-header .sub {
+  font-size: 10px;
+  color: var(--muted-foreground);
+  font-weight: 500;
+  margin-left: 8px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* VLive 스타일 — 가로 스크롤 */
+.hscroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 4px;
+}
+.hscroll::-webkit-scrollbar {
+  height: 0;
+}
+.hscroll > * {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}
+
+/* VLive 스타일 — 섹션 구분선 */
+.section-divider {
+  height: 8px;
+  background: var(--card);
+  margin: 0 -20px;
+}
+
+/* VLive 스타일 — 탭 전환 */
+.vlive-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0;
+}
+.vlive-tab {
+  padding: 12px 0;
+  margin-right: 24px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  border-bottom: 2.5px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.02em;
+  background: none;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+}
+.vlive-tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+/* VLive 스타일 — 순위 번호 */
+.rank-num {
+  font-size: 16px;
+  font-weight: 900;
+  width: 24px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.rank-num.top {
+  color: var(--primary);
 }
 
 @media (prefers-reduced-motion: reduce) {

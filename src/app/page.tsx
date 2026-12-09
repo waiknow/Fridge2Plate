@@ -1,21 +1,16 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
-import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import IntroSplash from "@/components/IntroSplash";
 import AuthForm from "@/components/AuthForm";
-import FridgeLanding from "@/components/FridgeLanding";
 import IngredientInput from "@/components/IngredientInput";
 import InviteGate from "@/components/InviteGate";
 
-type Phase = "loading" | "invite" | "video" | "splash" | "auth" | "main";
+type Phase = "loading" | "invite" | "auth" | "main";
 
 const GUEST_MAX_SEARCHES = 2;
 
-// 손님 검색 횟수는 하루 단위 (실제 제한은 서버에서 IP 기준으로 다시 확인)
 function todayKey() {
   return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 }
@@ -28,14 +23,17 @@ function readGuestCount() {
   return parseInt(localStorage.getItem("guestSearchCount") || "0", 10);
 }
 
+const RECOMMENDED_INGREDIENTS = ["감자", "시금치", "고구마", "버섯", "닭가슴살"];
+const FALLBACK_POPULAR = ["김치", "두부", "돼지고기", "계란", "양파"];
+
 export default function Home() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [isGuest, setIsGuest] = useState(false);
   const [guestSearchCount, setGuestSearchCount] = useState(0);
   const [guestLimitReached, setGuestLimitReached] = useState(false);
   const [ingredients, setIngredients] = useState<string[]>([]);
-  // 레시피 결과 화면에서 "재료 다시 입력"으로 돌아온 경우 (/?ingredients=...)
   const [returning, setReturning] = useState(false);
+  const [popularIngs, setPopularIngs] = useState<string[]>(FALLBACK_POPULAR);
   const router = useRouter();
 
   function proceedAfterInvite() {
@@ -64,7 +62,7 @@ export default function Home() {
           setGuestLimitReached(true);
           setPhase("auth");
         } else {
-          setPhase("video");
+          setPhase("auth");
         }
       }
     });
@@ -93,12 +91,13 @@ export default function Home() {
     return () => subscription.unsubscribe();
   }, []);
 
-  const handleVideoComplete = useCallback(() => {
-    setPhase("splash");
-  }, []);
-
-  const handleSplashComplete = useCallback(() => {
-    setPhase("auth");
+  useEffect(() => {
+    fetch("/api/popular-ingredients")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.ingredients?.length > 0) setPopularIngs(d.ingredients);
+      })
+      .catch(() => {});
   }, []);
 
   function handleGuestMode() {
@@ -132,12 +131,12 @@ export default function Home() {
     await supabase.auth.signOut();
     setIsGuest(false);
     setGuestLimitReached(false);
-    setPhase("video");
+    setPhase("auth");
   }
 
   function handleGuestExit() {
     setIsGuest(false);
-    setPhase("video");
+    setPhase("auth");
   }
 
   if (phase === "loading") return null;
@@ -146,122 +145,104 @@ export default function Home() {
     return <InviteGate onVerified={proceedAfterInvite} />;
   }
 
-  const showBackground = phase === "splash" || phase === "auth";
+  if (phase === "auth") {
+    return (
+      <AuthForm
+        onGuestMode={handleGuestMode}
+        guestLimitReached={guestLimitReached}
+      />
+    );
+  }
+
   const guestRemaining = GUEST_MAX_SEARCHES - guestSearchCount;
 
   return (
-    <>
-      {phase === "video" && (
-        <div className="fixed inset-0 z-30 bg-black flex items-center justify-center">
-          <video
-            src="/open.mp4"
-            playsInline
-            onEnded={handleVideoComplete}
-            ref={(el) => {
-              if (!el) return;
-              el.muted = false;
-              el.play().catch(() => {
-                el.muted = true;
-                el.play();
-              });
-            }}
-            className="w-full h-full object-cover"
-          />
-        </div>
-      )}
-
-      {showBackground && (
-        <div className="fixed inset-0 z-0">
-          <Image
-            src="/intro-bg.jpg"
-            alt="세련된 주방"
-            fill
-            className="object-cover"
-            priority
-          />
-          <div className="absolute inset-0 bg-black/40" />
-        </div>
-      )}
-
-      {phase === "splash" && <IntroSplash onComplete={handleSplashComplete} />}
-
-      {phase === "auth" && (
-        <AuthForm
-          onGuestMode={handleGuestMode}
-          guestLimitReached={guestLimitReached}
-        />
-      )}
-
-      {phase === "main" && (
-        <main className="animate-fade-in flex-1 flex flex-col items-center justify-center py-8 relative">
-          <div className="absolute top-4 right-4">
-            {isGuest ? (
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-muted-foreground">
-                  체험판 · 남은 횟수 {guestRemaining}회
-                </span>
-                <button
-                  onClick={handleGuestExit}
-                  className="text-sm text-primary hover:text-primary/80 font-medium transition"
-                >
-                  로그인
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-4">
-                <Link
-                  href="/history"
-                  className="text-sm text-primary hover:text-primary/80 font-medium transition"
-                >
-                  📋 내 기록
-                </Link>
-                <button
-                  onClick={handleSignOut}
-                  className="text-sm text-muted-foreground hover:text-foreground transition"
-                >
-                  로그아웃
-                </button>
-              </div>
-            )}
-          </div>
-
-          <FridgeLanding initialOpen={returning}>
-            <div className="space-y-6">
-              <div className="text-center">
-                <h2 className="text-2xl md:text-3xl font-bold">
-                  냉장고 속 재료는?
-                </h2>
-                <p className="text-muted-foreground text-sm mt-1">
-                  재료를 입력하고 레시피를 찾아보세요
-                </p>
-              </div>
-
-              <IngredientInput
-                ingredients={ingredients}
-                onAdd={(item) => setIngredients((prev) => [...prev, item])}
-                onRemove={(item) =>
-                  setIngredients((prev) => prev.filter((i) => i !== item))
-                }
-              />
-
+    <main className="animate-fade-in flex-1 flex flex-col px-5 pt-14 pb-28 max-w-lg mx-auto w-full">
+      {/* 헤더 */}
+      <header className="flex items-center justify-between mb-6">
+        <h1 className="text-xl font-black tracking-tight">
+          {"냉장고를 털어라"}
+        </h1>
+        <div className="flex items-center gap-2">
+          {isGuest ? (
+            <>
+              <span className="text-[10px] text-muted-foreground bg-muted px-2 py-1 rounded-full">
+                {"체험판"} {guestRemaining}{"회"}
+              </span>
               <button
-                onClick={handleSearch}
-                disabled={ingredients.length === 0}
-                className="w-full py-4 bg-primary text-primary-foreground rounded-xl text-lg font-bold hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-lg shadow-primary/20"
+                onClick={handleGuestExit}
+                className="text-xs text-primary font-semibold"
               >
-                레시피 찾기
+                {"로그인"}
               </button>
+            </>
+          ) : (
+            <button
+              onClick={handleSignOut}
+              className="text-xs text-muted-foreground hover:text-foreground transition"
+            >
+              {"로그아웃"}
+            </button>
+          )}
+        </div>
+      </header>
 
-              {ingredients.length > 0 && (
-                <p className="text-center text-sm text-muted-foreground">
-                  {ingredients.length}개 재료로 만들 수 있는 레시피를 찾아볼게요
-                  {returning && " · 재료를 추가하거나 ×로 빼 보세요"}
-                </p>
-              )}
-            </div>
-          </FridgeLanding>
-        </main>
+      {/* 검색 영역 */}
+      <section className="mb-4">
+        <IngredientInput
+          ingredients={ingredients}
+          onAdd={(item) => setIngredients((prev) => [...prev, item])}
+          onRemove={(item) =>
+            setIngredients((prev) => prev.filter((i) => i !== item))
+          }
+        />
+      </section>
+
+      {/* POPULAR INGREDIENTS — 인기 5개 + 추천 5개 합산 */}
+      <section className="mb-6">
+        <p className="section-header">
+          {"POPULAR INGREDIENTS"}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {[...popularIngs, ...RECOMMENDED_INGREDIENTS.filter((item) => !popularIngs.includes(item))].map((item) => {
+            const selected = ingredients.includes(item);
+            return (
+              <button
+                key={item}
+                onClick={() => {
+                  if (!selected) {
+                    setIngredients((prev) => [...prev, item]);
+                  }
+                }}
+                className={`text-sm px-4 py-2.5 rounded-full border-[1.5px] transition-all duration-200 active:scale-95 ${
+                  selected
+                    ? "bg-accent text-primary border-primary"
+                    : "bg-muted text-foreground border-transparent hover:border-primary/20"
+                }`}
+              >
+                {item}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 검색 버튼 */}
+      <button
+        onClick={handleSearch}
+        disabled={ingredients.length === 0}
+        className="w-full py-4 bg-primary text-primary-foreground rounded-full text-base font-bold hover:bg-primary/90 disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-lg shadow-primary/15 active:scale-[0.98]"
+      >
+        {ingredients.length > 0
+          ? `${ingredients.length}개 재료로 레시피 찾기`
+          : "재료를 입력해주세요"}
+      </button>
+
+      {returning && ingredients.length > 0 && (
+        <p className="text-center text-xs text-muted-foreground mt-3">
+          {"재료를 추가하거나 \xd7로 빼 보세요"}
+        </p>
       )}
-    </>
+    </main>
   );
 }

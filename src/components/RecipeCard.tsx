@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { MatchedRecipe } from "@/lib/types";
 import { isSafeImageUrl } from "@/lib/safe-image";
 
@@ -8,11 +7,18 @@ function matchBg(rate: number) {
   return "bg-match-low";
 }
 
-export default function RecipeCard({ recipe }: { recipe: MatchedRecipe }) {
+export default function RecipeCard({
+  recipe,
+  onClick,
+}: {
+  recipe: MatchedRecipe;
+  onClick?: () => void;
+}) {
   return (
-    <Link
-      href={`/recipes/${recipe.id}?ingredients=${encodeURIComponent(recipe.matched_ingredients.join(","))}`}
-      className="block bg-card rounded-2xl border border-border shadow-sm hover:shadow-md hover:border-primary/30 transition-all duration-200 overflow-hidden"
+    <button
+      type="button"
+      onClick={onClick}
+      className="block w-full text-left bg-card rounded-2xl border border-border shadow-sm card-glow transition-all duration-200 overflow-hidden cursor-pointer"
     >
       {/* 이미지 영역 */}
       <div className="relative h-40 md:h-48 bg-muted flex items-center justify-center">
@@ -74,6 +80,6 @@ export default function RecipeCard({ recipe }: { recipe: MatchedRecipe }) {
           </p>
         )}
       </div>
-    </Link>
+    </button>
   );
 }

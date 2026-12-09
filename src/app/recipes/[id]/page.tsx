@@ -104,7 +104,7 @@ function AIRecipeDetail({ id }: { id: string }) {
           ✨ AI 추천
         </span>
         {recipe.source_video_id && (
-          <span className="text-sm px-3 py-1 bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400 rounded-full font-medium">
+          <span className="text-sm px-3 py-1 bg-red-100 text-red-600 rounded-full font-medium">
             ▶ 유튜브 검증
           </span>
         )}
@@ -176,7 +176,7 @@ function AIRecipeDetail({ id }: { id: string }) {
               {idx < recipe.steps.length - 1 && (
                 <span
                   aria-hidden
-                  className="absolute left-4 top-8 bottom-0 w-0.5 -translate-x-1/2 bg-accent"
+                  className="absolute left-4 top-8 bottom-0 w-0.5 -translate-x-1/2 bg-primary/15"
                 />
               )}
               <div className="relative flex-shrink-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold ring-4 ring-background">

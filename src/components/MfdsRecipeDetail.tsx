@@ -201,7 +201,7 @@ export default function MfdsRecipeDetail({ id }: { id: number }) {
               {idx < recipe.steps.length - 1 && (
                 <span
                   aria-hidden
-                  className="absolute left-4 top-8 bottom-0 w-0.5 -translate-x-1/2 bg-accent"
+                  className="absolute left-4 top-8 bottom-0 w-0.5 -translate-x-1/2 bg-primary/15"
                 />
               )}
               <div className="relative flex-shrink-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold ring-4 ring-background">

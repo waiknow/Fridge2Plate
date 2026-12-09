@@ -22,7 +22,7 @@ const PROVIDERS: SocialProvider[] = [
     id: "kakao",
     label: "카카오",
     mark: "K",
-    className: "bg-[#FEE500] text-black/85",
+    className: "bg-[#FEE500] text-[#3C1E1E]",
   },
 ];
 
@@ -39,7 +39,6 @@ export default function SocialLogin() {
       .catch(() => {});
   }, []);
 
-  // Supabase에서 켜지 않은 공급자는 OAuth 오류 화면 대신 안내 문구만 표시
   function isEnabled(p: SocialProvider) {
     return enabled[p.id] === true;
   }
@@ -59,10 +58,10 @@ export default function SocialLogin() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-3 text-xs text-white/60">
-        <span className="h-px flex-1 bg-white/25" />
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
         간편 로그인
-        <span className="h-px flex-1 bg-white/25" />
+        <span className="h-px flex-1 bg-border" />
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -83,7 +82,7 @@ export default function SocialLogin() {
       {message && (
         <p
           role="status"
-          className="text-xs text-center text-white bg-black/30 rounded-lg px-3 py-2"
+          className="text-xs text-center text-foreground bg-muted rounded-lg px-3 py-2"
         >
           {message}
         </p>

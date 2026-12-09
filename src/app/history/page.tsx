@@ -101,8 +101,8 @@ export default function HistoryPage() {
             </svg>
           </Link>
           <div>
-            <h1 className="text-xl md:text-2xl font-bold">내 레시피 기록</h1>
-            <p className="text-sm text-muted-foreground">최근에 본 레시피를 다시 확인하세요</p>
+            <h1 className="text-lg font-black tracking-tight">내 기록</h1>
+            <p className="text-xs text-muted-foreground">최근에 본 레시피를 다시 확인하세요</p>
           </div>
         </div>
         {status === "ready" && items.length > 0 && (
@@ -162,12 +162,12 @@ export default function HistoryPage() {
       {status === "ready" &&
         groups.map(([label, list]) => (
           <section key={label} className="mb-6">
-            <h2 className="text-sm font-bold text-muted-foreground mb-2">{label}</h2>
+            <h2 className="section-header">{label.toUpperCase()}</h2>
             <ul className="space-y-2">
               {list.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-center gap-3 bg-card border border-border rounded-2xl p-3 hover:border-primary/30 hover:shadow-sm transition"
+                  className="flex items-center gap-3 bg-card border border-border rounded-2xl p-3 card-glow transition"
                 >
                   <button
                     onClick={() => open(item)}

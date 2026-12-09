@@ -24,11 +24,11 @@ export default function IntroSplash({
         fading ? "opacity-0" : "opacity-100"
       }`}
     >
-      <div className="text-center text-white">
+      <div className="text-center text-foreground">
         <h1 className="text-4xl md:text-6xl font-bold drop-shadow-lg animate-fade-in">
           냉장고를 털어라
         </h1>
-        <p className="mt-3 text-lg md:text-xl font-light tracking-widest drop-shadow-md opacity-0 animate-subtitle-in">
+        <p className="mt-3 text-lg md:text-xl font-light tracking-widest drop-shadow-md opacity-0 animate-subtitle-in text-muted-foreground">
           ClearFridge
         </p>
       </div>

@@ -7,7 +7,7 @@ import { getImageFlags } from "@/lib/image-flags";
 const PAGE_SIZE = 500;
 const CACHE_TTL_MS = 60 * 60 * 1000;
 const MAX_RESULTS = 30;
-const MIN_MATCH_RATE = 50;
+const MIN_MATCH_RATE = 75;
 
 // 식약처 레시피(약 1,200개)는 거의 바뀌지 않으므로 서버 메모리에 1시간 보관
 let cache: { recipes: RecipeSummary[]; loadedAt: number } | null = null;

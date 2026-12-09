@@ -43,19 +43,20 @@ export default function InviteGate({ onVerified }: InviteGateProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-gradient-to-b from-stone-900 to-stone-800 flex flex-col items-center justify-center px-4">
-      <div className="w-full max-w-sm space-y-8 text-center">
+    <div className="fixed inset-0 z-50 bg-background flex flex-col items-center justify-center px-6">
+      <div className="w-full max-w-sm space-y-10 text-center">
         <div>
-          <p className="text-white/60 text-sm tracking-wide mb-2">
-            있는 재료로 차리는 한 끼
+          <h1 className="text-3xl font-black tracking-tight text-foreground">
+            {"냉장고를 털어라"}
+          </h1>
+          <p className="text-muted-foreground text-sm mt-2">
+            {"있는 재료로 찾는 한 끼 레시피"}
           </p>
-          <h1 className="text-3xl font-bold text-white">냉장고를 털어라</h1>
-          <p className="text-white/40 text-xs mt-1">ClearFridge</p>
         </div>
 
-        <div className="bg-white/10 backdrop-blur-sm rounded-2xl px-6 py-8 border border-white/10">
-          <p className="text-white/80 text-sm mb-6">
-            초대코드를 입력해주세요
+        <div className="bg-muted rounded-2xl px-6 py-8">
+          <p className="text-muted-foreground text-sm mb-6">
+            {"초대코드를 입력해주세요"}
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -66,27 +67,27 @@ export default function InviteGate({ onVerified }: InviteGateProps) {
                 setCode(e.target.value);
                 setError("");
               }}
-              placeholder="초대코드 입력"
+              placeholder={"초대코드 입력"}
               autoFocus
-              className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white text-center text-lg tracking-widest placeholder:text-white/30 focus:outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/40 transition"
+              className="w-full px-4 py-3.5 bg-background border border-border rounded-full text-foreground text-center text-lg tracking-widest placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
             />
 
             {error && (
-              <p className="text-red-400 text-sm animate-fade-in">{error}</p>
+              <p className="text-match-low text-sm animate-fade-in">{error}</p>
             )}
 
             <button
               type="submit"
               disabled={!code.trim() || loading}
-              className="w-full py-3 bg-primary text-primary-foreground rounded-xl font-bold hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition"
+              className="w-full py-3.5 bg-primary text-primary-foreground rounded-full font-bold hover:bg-primary/90 disabled:opacity-30 disabled:cursor-not-allowed transition active:scale-[0.98]"
             >
               {loading ? "확인 중..." : "입장하기"}
             </button>
           </form>
         </div>
 
-        <p className="text-white/30 text-xs">
-          초대코드가 없으시면 운영자에게 문의해주세요
+        <p className="text-muted-foreground/50 text-xs">
+          {"초대코드가 없으시면 운영자에게 문의해주세요"}
         </p>
       </div>
     </div>
