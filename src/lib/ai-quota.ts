@@ -8,7 +8,9 @@ export const USER_DAILY_LIMIT = 10;
 export const GUEST_DAILY_LIMIT = 2;
 const GUEST_IP_DAILY_LIMIT = 20;
 
-// 서비스 전체 하루 상한 — Sonnet 5.5 기준 1회 약 0.02달러 × 15회 × 30일 ≈ 9달러 (30일 10달러 상한)
+// 서비스 전체 하루 상한 — 모델 Claude Haiku 5.5 (2026-12-08부터).
+// Sonnet 5.5 때 실측 1회 약 0.027달러였고 Haiku 5.5 단가는 그 20분의 1이라 1회 약 0.0014달러로 추정
+// → 15회 × 30일 ≈ 0.6달러. 한도는 비용보다 남용 방지 목적으로 유지
 const GLOBAL_DAILY_LIMIT = Number(process.env.AI_GLOBAL_DAILY_LIMIT) || 15;
 
 const DEVICE_COOKIE = "f2p_device";

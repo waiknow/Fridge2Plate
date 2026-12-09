@@ -33,7 +33,7 @@ flowchart LR
         end
         subgraph EXT["외부 API"]
             direction LR
-            CLAUDE["Anthropic API<br/>Claude Sonnet 5.5"]
+            CLAUDE["Anthropic API<br/>Claude Haiku 5.5"]
             YT["YouTube<br/>Data API · 임베드"]
         end
         subgraph LINK["브라우저가 직접 여는 곳"]

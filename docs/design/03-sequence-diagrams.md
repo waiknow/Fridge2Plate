@@ -81,7 +81,7 @@ sequenceDiagram
         S-->>B: 429 안내 문구 (+ 새 기기 쿠키)
     else 허용
         DB-->>S: 남은 횟수
-        S->>C: Sonnet 5.5 호출 (JSON 형식 지정)
+        S->>C: Haiku 5.5 호출 (JSON 형식 지정)
         alt 성공
             C-->>S: 레시피 3개 + 토큰 수
             S->>L: 기록 (토큰, 비용, 처리 시간)

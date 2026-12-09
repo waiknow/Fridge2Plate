@@ -10,7 +10,7 @@ const DIR = dirname(fileURLToPath(import.meta.url));
 const ROUNDS = Number(process.argv[2]) || 3;
 const BUDGET_USD = Number(process.argv[3]) || 3;
 const MODEL = "claude-haiku-5-5";
-const PRICE = { input: 0.8, output: 4 };
+const PRICE = { input: 0.1, output: 0.5 }; // Claude Haiku 5.5 (달러 / 100만 토큰, 입력 10만 이하)
 
 const TRAIN = [
   ["김치", "돼지고기", "두부"],

@@ -1,8 +1,8 @@
 import { createHash } from "crypto";
 
-// Haiku 5.5 단가 (달러 / 100만 토큰)
-const INPUT_PRICE = 0.8;
-const OUTPUT_PRICE = 4;
+// Claude Haiku 5.5 단가 (달러 / 100만 토큰, 입력 10만 토큰 이하 기준 · 2026-12 확인)
+const INPUT_PRICE = 0.1;
+const OUTPUT_PRICE = 0.5;
 
 export type AiOutcome =
   | "success"
