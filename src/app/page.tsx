@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
+import { setHomeNavVisible } from "@/lib/nav-visibility";
 import IntroSplash from "@/components/IntroSplash";
 import AuthForm from "@/components/AuthForm";
 import IngredientInput from "@/components/IngredientInput";
@@ -37,6 +38,12 @@ export default function Home() {
   const [returning, setReturning] = useState(false);
   const [popularIngs, setPopularIngs] = useState<string[]>(FALLBACK_POPULAR);
   const router = useRouter();
+
+  // 하단 탭은 메인 화면(로그인 또는 체험판)에서만 보이게
+  useEffect(() => {
+    setHomeNavVisible(phase === "main");
+  }, [phase]);
+  useEffect(() => () => setHomeNavVisible(false), []);
 
   function proceedAfterInvite() {
     // 마이 화면의 "로그인하기"에서 온 경우 (/?login=1): 체험판 중이어도 로그인 화면으로

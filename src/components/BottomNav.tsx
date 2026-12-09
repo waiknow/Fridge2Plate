@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { useHomeNavVisible } from "@/lib/nav-visibility";
 
 const tabs = [
   {
@@ -61,6 +62,9 @@ export default function BottomNav() {
   const pathname = usePathname();
   const router = useRouter();
   const active = resolveActive(pathname);
+  const homeNavVisible = useHomeNavVisible();
+
+  if (pathname === "/" && !homeNavVisible) return null;
 
   return (
     <nav className="bottom-nav" aria-label="main navigation">
