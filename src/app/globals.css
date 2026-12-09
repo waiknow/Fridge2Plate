@@ -166,7 +166,7 @@ body {
   transform: translateX(-50%);
   z-index: 40;
   width: calc(100% - 48px);
-  max-width: 400px;
+  max-width: 240px; /* 탭 2개(홈·마이) 기준 */
   height: 64px;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.72);
@@ -184,7 +184,7 @@ body {
 
 @media (min-width: 768px) {
   .bottom-nav {
-    max-width: 440px;
+    max-width: 260px;
   }
 }
 

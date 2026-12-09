@@ -15,30 +15,6 @@ const tabs = [
     ),
   },
   {
-    key: "search",
-    label: "검색",
-    href: "/",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-        <circle cx="11" cy="11" r="7" />
-        <path d="M16.5 16.5L21 21" />
-      </svg>
-    ),
-  },
-  {
-    key: "history",
-    label: "기록",
-    href: "/history",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-        <rect x="3" y="4" width="18" height="16" rx="2" />
-        <path d="M3 10h18" />
-        <path d="M8 2v4" />
-        <path d="M16 2v4" />
-      </svg>
-    ),
-  },
-  {
     key: "my",
     label: "마이",
     href: "/my",
@@ -52,9 +28,8 @@ const tabs = [
 ] as const;
 
 function resolveActive(pathname: string): string {
-  if (pathname === "/history") return "history";
-  if (pathname === "/my" || pathname === "/privacy" || pathname === "/terms") return "my";
-  if (pathname.startsWith("/recipes")) return "search";
+  // 기록(/history)·약관 화면은 마이에서 들어가므로 마이 탭으로 표시, 나머지(검색 결과·레시피 상세)는 홈
+  if (["/my", "/history", "/privacy", "/terms"].includes(pathname)) return "my";
   return "home";
 }
 
