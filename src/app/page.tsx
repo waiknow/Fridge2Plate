@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { supabase } from "@/lib/supabase";
+import IntroSplash from "@/components/IntroSplash";
 import AuthForm from "@/components/AuthForm";
 import IngredientInput from "@/components/IngredientInput";
 import InviteGate from "@/components/InviteGate";
 
-type Phase = "loading" | "invite" | "auth" | "main";
+type Phase = "loading" | "invite" | "video" | "splash" | "auth" | "main";
 
 const GUEST_MAX_SEARCHES = 2;
 
@@ -37,6 +39,10 @@ export default function Home() {
   const router = useRouter();
 
   function proceedAfterInvite() {
+    // 마이 화면의 "로그인하기"에서 온 경우 (/?login=1): 체험판 중이어도 로그인 화면으로
+    const wantsLogin = new URLSearchParams(window.location.search).get("login") === "1";
+    if (wantsLogin) window.history.replaceState(null, "", "/");
+
     const prefill = (new URLSearchParams(window.location.search).get("ingredients") || "")
       .split(",")
       .map((s) => s.trim())
@@ -50,6 +56,8 @@ export default function Home() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         setPhase("main");
+      } else if (wantsLogin) {
+        setPhase("auth");
       } else {
         const guestUsed = localStorage.getItem("guestUsed") === "true";
         const count = readGuestCount();
@@ -62,7 +70,7 @@ export default function Home() {
           setGuestLimitReached(true);
           setPhase("auth");
         } else {
-          setPhase("auth");
+          setPhase("video");
         }
       }
     });
@@ -100,6 +108,14 @@ export default function Home() {
       .catch(() => {});
   }, []);
 
+  const handleVideoComplete = useCallback(() => {
+    setPhase("splash");
+  }, []);
+
+  const handleSplashComplete = useCallback(() => {
+    setPhase("auth");
+  }, []);
+
   function handleGuestMode() {
     localStorage.setItem("guestUsed", "true");
     setIsGuest(true);
@@ -131,12 +147,12 @@ export default function Home() {
     await supabase.auth.signOut();
     setIsGuest(false);
     setGuestLimitReached(false);
-    setPhase("auth");
+    setPhase("video");
   }
 
   function handleGuestExit() {
     setIsGuest(false);
-    setPhase("auth");
+    setPhase("video");
   }
 
   if (phase === "loading") return null;
@@ -145,12 +161,50 @@ export default function Home() {
     return <InviteGate onVerified={proceedAfterInvite} />;
   }
 
-  if (phase === "auth") {
+  if (phase === "video") {
     return (
-      <AuthForm
-        onGuestMode={handleGuestMode}
-        guestLimitReached={guestLimitReached}
-      />
+      <div className="fixed inset-0 z-30 bg-black flex items-center justify-center">
+        <video
+          src="/open.mp4"
+          playsInline
+          onEnded={handleVideoComplete}
+          ref={(el) => {
+            if (!el) return;
+            el.playbackRate = 1.4;
+            el.muted = false;
+            el.play().catch(() => {
+              el.muted = true;
+              el.play();
+            });
+          }}
+          className="w-full h-full object-cover"
+        />
+      </div>
+    );
+  }
+
+  if (phase === "splash" || phase === "auth") {
+    return (
+      <>
+        <div className="fixed inset-0 z-0">
+          <Image
+            src="/intro-bg.jpg"
+            alt="세련된 주방"
+            fill
+            className="object-cover"
+            priority
+          />
+          <div className="absolute inset-0 bg-black/40" />
+        </div>
+        {phase === "splash" ? (
+          <IntroSplash onComplete={handleSplashComplete} />
+        ) : (
+          <AuthForm
+            onGuestMode={handleGuestMode}
+            guestLimitReached={guestLimitReached}
+          />
+        )}
+      </>
     );
   }
 

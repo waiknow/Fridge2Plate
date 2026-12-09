@@ -40,7 +40,7 @@ const tabs = [
   {
     key: "my",
     label: "마이",
-    href: "/",
+    href: "/my",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
         <circle cx="12" cy="8" r="4" />
@@ -52,6 +52,7 @@ const tabs = [
 
 function resolveActive(pathname: string): string {
   if (pathname === "/history") return "history";
+  if (pathname === "/my" || pathname === "/privacy" || pathname === "/terms") return "my";
   if (pathname.startsWith("/recipes")) return "search";
   return "home";
 }
