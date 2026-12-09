@@ -9,7 +9,8 @@ import { supabase } from "@/lib/supabase";
 import { setHomeNavVisible } from "@/lib/nav-visibility";
 import IntroSplash from "@/components/IntroSplash";
 import AuthForm from "@/components/AuthForm";
-import IngredientInput from "@/components/IngredientInput";
+import HomeFeed from "@/components/home/HomeFeed";
+import IngredientSearchPanel from "@/components/home/IngredientSearchPanel";
 
 type Phase = "loading" | "video" | "splash" | "auth" | "pending" | "main";
 type Approval = "pending" | "rejected";
@@ -41,12 +42,35 @@ export default function Home() {
   const [popularIngs, setPopularIngs] = useState<string[]>(FALLBACK_POPULAR);
   const [approval, setApproval] = useState<Approval>("pending");
   const [checkingApproval, setCheckingApproval] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const router = useRouter();
 
-  // 하단 탭은 메인 화면(로그인 또는 체험판)에서만 보이게
+  // 하단 탭은 메인 화면(로그인 또는 체험판)에서만 보이게. 전체 화면 재료 검색이 열려 있으면 숨김
   useEffect(() => {
-    setHomeNavVisible(phase === "main");
-  }, [phase]);
+    setHomeNavVisible(phase === "main" && !searchOpen);
+  }, [phase, searchOpen]);
+
+  // 휴대폰 뒤로 가기로 재료 검색 화면을 닫을 수 있게 방문 기록에 한 칸 넣어 둔다
+  useEffect(() => {
+    const onPop = () => setSearchOpen(window.history.state?.panel === "search");
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  function openSearch(prefill?: string[]) {
+    if (prefill?.length) {
+      setIngredients((prev) => [...prev, ...prefill.filter((p) => !prev.includes(p))]);
+    }
+    if (!searchOpen) {
+      window.history.pushState({ ...window.history.state, panel: "search" }, "");
+      setSearchOpen(true);
+    }
+  }
+
+  function closeSearch() {
+    if (window.history.state?.panel === "search") window.history.back();
+    else setSearchOpen(false);
+  }
   useEffect(() => () => setHomeNavVisible(false), []);
 
   // 로그인한 사용자는 관리자 승인 상태를 확인한 뒤 메인 또는 승인 대기 화면으로
@@ -92,6 +116,7 @@ export default function Home() {
     if (prefill.length > 0) {
       setIngredients(prefill);
       setReturning(true);
+      setSearchOpen(true);
       window.history.replaceState(null, "", "/");
     }
 
@@ -192,12 +217,17 @@ export default function Home() {
           playsInline
           onEnded={handleVideoComplete}
           ref={(el) => {
-            if (!el) return;
+            // 화면이 다시 그려질 때마다 재생을 다시 시작하지 않도록 한 번만 실행
+            if (!el || el.dataset.started) return;
+            el.dataset.started = "1";
             el.playbackRate = 1.4;
             el.muted = false;
-            el.play().catch(() => {
+            el.play().catch((err: DOMException) => {
+              // 소리 있는 자동 재생이 막힌 경우에만 소리 없이 다시 재생.
+              // 재생 중 화면이 바뀌어 멈춘 경우(AbortError)는 무시
+              if (err.name !== "NotAllowedError") return;
               el.muted = true;
-              el.play();
+              el.play().catch(() => {});
             });
           }}
           className="w-full h-full object-cover"
@@ -263,10 +293,15 @@ export default function Home() {
 
   const guestRemaining = GUEST_MAX_SEARCHES - guestSearchCount;
 
+  const searchChips = [
+    ...popularIngs,
+    ...RECOMMENDED_INGREDIENTS.filter((item) => !popularIngs.includes(item)),
+  ];
+
   return (
-    <main className="animate-fade-in flex-1 flex flex-col px-5 pt-14 pb-28 max-w-lg mx-auto w-full">
+    <main className="animate-fade-in flex-1 flex flex-col px-5 pt-12 pb-32 max-w-lg mx-auto w-full">
       {/* 헤더 */}
-      <header className="flex items-center justify-between mb-6">
+      <header className="flex items-center justify-between mb-5">
         <h1 className="text-xl font-black tracking-tight">
           {"냉장고를 털어라"}
         </h1>
@@ -287,61 +322,17 @@ export default function Home() {
         </div>
       </header>
 
-      {/* 검색 영역 */}
-      <section className="mb-4">
-        <IngredientInput
+      <HomeFeed onOpenSearch={openSearch} popularIngs={popularIngs} />
+
+      {searchOpen && (
+        <IngredientSearchPanel
           ingredients={ingredients}
-          onAdd={(item) => setIngredients((prev) => [...prev, item])}
-          onRemove={(item) =>
-            setIngredients((prev) => prev.filter((i) => i !== item))
-          }
+          setIngredients={setIngredients}
+          chips={searchChips}
+          onSearch={handleSearch}
+          onClose={closeSearch}
+          hint={returning && ingredients.length > 0 ? "재료를 추가하거나 \xd7로 빼 보세요" : null}
         />
-      </section>
-
-      {/* POPULAR INGREDIENTS — 인기 5개 + 추천 5개 합산 */}
-      <section className="mb-6">
-        <p className="section-header">
-          {"POPULAR INGREDIENTS"}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {[...popularIngs, ...RECOMMENDED_INGREDIENTS.filter((item) => !popularIngs.includes(item))].map((item) => {
-            const selected = ingredients.includes(item);
-            return (
-              <button
-                key={item}
-                onClick={() => {
-                  if (!selected) {
-                    setIngredients((prev) => [...prev, item]);
-                  }
-                }}
-                className={`text-sm px-4 py-2.5 rounded-full border-[1.5px] transition-all duration-200 active:scale-95 ${
-                  selected
-                    ? "bg-accent text-primary border-primary"
-                    : "bg-muted text-foreground border-transparent hover:border-primary/20"
-                }`}
-              >
-                {item}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 검색 버튼 */}
-      <button
-        onClick={handleSearch}
-        disabled={ingredients.length === 0}
-        className="w-full py-4 bg-primary text-primary-foreground rounded-full text-base font-bold hover:bg-primary/90 disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-lg shadow-primary/15 active:scale-[0.98]"
-      >
-        {ingredients.length > 0
-          ? `${ingredients.length}개 재료로 레시피 찾기`
-          : "재료를 입력해주세요"}
-      </button>
-
-      {returning && ingredients.length > 0 && (
-        <p className="text-center text-xs text-muted-foreground mt-3">
-          {"재료를 추가하거나 \xd7로 빼 보세요"}
-        </p>
       )}
     </main>
   );

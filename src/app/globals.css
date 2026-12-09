@@ -279,3 +279,11 @@ body {
     animation: none;
   }
 }
+
+/* 가로 스크롤 영역의 스크롤바 숨김 (홈 정보 카드·분류 탭) */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
