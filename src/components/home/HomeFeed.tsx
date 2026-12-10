@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import type { FeedItem } from "@/lib/feed";
 import { SEASONAL, currentMonth, pickRandom } from "@/lib/seasonal";
 
@@ -12,18 +11,6 @@ const NEWS_TABS: { key: NewsTab; label: string }[] = [
   { key: "news", label: "요리계 소식" },
   { key: "product", label: "신제품" },
   { key: "health", label: "건강" },
-];
-
-// 자주 쓰는 재료 바로가기 — 누르면 그 재료가 담긴 채로 재료 검색이 열린다
-const SHORTCUTS: { name: string; emoji: string }[] = [
-  { name: "계란", emoji: "🥚" },
-  { name: "양파", emoji: "🧅" },
-  { name: "감자", emoji: "🥔" },
-  { name: "돼지고기", emoji: "🥩" },
-  { name: "닭고기", emoji: "🍗" },
-  { name: "버섯", emoji: "🍄" },
-  { name: "토마토", emoji: "🍅" },
-  { name: "새우", emoji: "🦐" },
 ];
 
 function timeAgo(iso: string | null) {
@@ -69,59 +56,28 @@ export default function HomeFeed({ onOpenSearch, popularIngs }: HomeFeedProps) {
 
   return (
     <>
-      {/* 검색창 */}
+      {/* 대표 배너 겸 검색창 — 누르면 재료 검색이 열린다 */}
       <button
         onClick={() => onOpenSearch()}
-        className="w-full h-[52px] flex items-center gap-3 pl-5 pr-1.5 rounded-full bg-muted text-left active:scale-[0.99] transition"
+        className="w-full relative overflow-hidden rounded-[28px] bg-forest text-left active:scale-[0.99] transition"
         aria-label="재료로 레시피 찾기"
       >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-5 h-5 text-forest shrink-0">
-          <circle cx="11" cy="11" r="6.5" />
-          <path d="M20 20l-4.2-4.2" />
-        </svg>
-        <span className="flex-1 text-[15px] text-muted-foreground">가진 재료를 넣어 보세요</span>
-        <span className="shrink-0 h-10 px-4 rounded-full bg-white text-[13px] font-semibold text-carrot flex items-center">AI 추천</span>
-      </button>
-
-      {/* 재료 바로가기 */}
-      <section className="mt-7" aria-label="재료 바로가기">
-        <ul className="grid grid-cols-4 gap-y-5">
-          {SHORTCUTS.map((s) => (
-            <li key={s.name}>
-              <button onClick={() => onOpenSearch([s.name])} className="w-full flex flex-col items-center gap-2 active:scale-95 transition">
-                <span className="w-14 h-14 rounded-full bg-cream flex items-center justify-center text-[26px]" aria-hidden>
-                  {s.emoji}
-                </span>
-                <span className="text-[13px] font-medium text-foreground/85">{s.name}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* 대표 배너 */}
-      <button
-        onClick={() => onOpenSearch()}
-        className="mt-8 w-full relative overflow-hidden rounded-[28px] bg-forest h-[168px] text-left active:scale-[0.99] transition"
-      >
-        <div className="absolute left-6 top-6 z-10 max-w-[62%]">
+        <div className="relative z-10 px-6 pt-6 pb-5">
           <p className="text-[26px] font-bold leading-[1.2] text-cream tracking-[-0.03em]">오늘 뭐 먹지?</p>
           <p className="mt-2 text-[14px] leading-snug text-cream/75">냉장고 속 재료로 지금 만들 수 있는 요리를 찾아 드려요</p>
-          <span className="mt-4 inline-flex h-9 px-4 items-center rounded-full bg-sunshine text-[13px] font-semibold text-foreground">
-            재료 넣고 찾기
-          </span>
         </div>
-        <Image
-          src="/fridge_crop.png"
-          alt=""
-          width={283}
-          height={581}
-          className="absolute -right-1 -bottom-20 w-[120px] h-auto rotate-[8deg]"
-        />
+        <div className="relative z-10 mx-4 mb-4 h-[50px] flex items-center gap-3 pl-4 pr-1.5 rounded-full bg-white">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-5 h-5 text-forest shrink-0">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="M20 20l-4.2-4.2" />
+          </svg>
+          <span className="flex-1 text-[15px] text-muted-foreground">가진 재료를 넣어 보세요</span>
+          <span className="shrink-0 h-[38px] px-4 rounded-full bg-sunshine text-[13px] font-semibold text-foreground flex items-center">AI 추천</span>
+        </div>
       </button>
 
       {/* 오늘의 재료 */}
-      <section className="mt-9">
+      <section className="mt-8">
         <h2 className="text-[19px] font-bold">오늘의 재료</h2>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <button
