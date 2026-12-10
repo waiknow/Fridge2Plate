@@ -57,7 +57,7 @@ export default function IngredientBuyLink({
       rel={partner ? "sponsored noopener noreferrer" : "noopener noreferrer"}
       aria-label={`${name} 구매처 검색 (쿠팡, 새 창)`}
       title="구매처 검색"
-      className={`underline decoration-dotted underline-offset-4 hover:text-primary hover:decoration-solid transition ${className}`}
+      className={`underline decoration-dotted underline-offset-4 hover:text-orange-ink hover:decoration-solid transition ${className}`}
     >
       {name}
       <span aria-hidden className="inline-block ml-0.5 text-[0.7em] align-super no-underline">↗</span>

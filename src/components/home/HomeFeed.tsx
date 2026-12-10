@@ -59,20 +59,20 @@ export default function HomeFeed({ onOpenSearch, popularIngs }: HomeFeedProps) {
       {/* 대표 배너 겸 검색창 — 누르면 재료 검색이 열린다 */}
       <button
         onClick={() => onOpenSearch()}
-        className="w-full relative overflow-hidden rounded-[28px] bg-forest text-left active:scale-[0.99] transition"
+        className="w-full relative overflow-hidden rounded-[28px] bg-orange text-left active:scale-[0.99] transition"
         aria-label="재료로 레시피 찾기"
       >
         <div className="relative z-10 px-6 pt-6 pb-5">
-          <p className="text-[26px] font-bold leading-[1.2] text-cream tracking-[-0.03em]">오늘 뭐 먹지?</p>
-          <p className="mt-2 text-[14px] leading-snug text-cream/75">냉장고 속 재료로 지금 만들 수 있는 요리를 찾아 드려요</p>
+          <p className="text-[26px] font-bold leading-[1.2] text-foreground tracking-[-0.03em]">오늘 뭐 먹지?</p>
+          <p className="mt-2 text-[14px] leading-snug text-foreground/85">냉장고 속 재료로 지금 만들 수 있는 요리를 찾아 드려요</p>
         </div>
         <div className="relative z-10 mx-4 mb-4 h-[50px] flex items-center gap-3 pl-4 pr-1.5 rounded-full bg-white">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-5 h-5 text-forest shrink-0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="w-5 h-5 text-orange-ink shrink-0">
             <circle cx="11" cy="11" r="6.5" />
             <path d="M20 20l-4.2-4.2" />
           </svg>
           <span className="flex-1 text-[15px] text-muted-foreground">가진 재료를 넣어 보세요</span>
-          <span className="shrink-0 h-[38px] px-4 rounded-full bg-sunshine text-[13px] font-semibold text-foreground flex items-center">AI 추천</span>
+          <span className="shrink-0 h-[38px] px-4 rounded-full bg-yellow text-[13px] font-semibold text-foreground flex items-center">AI 추천</span>
         </div>
       </button>
 
@@ -84,15 +84,15 @@ export default function HomeFeed({ onOpenSearch, popularIngs }: HomeFeedProps) {
             onClick={() => onOpenSearch(seasonal)}
             className="rounded-[20px] border border-border p-4 text-left active:scale-[0.98] transition"
           >
-            <span className="inline-block text-[11px] font-semibold bg-sunshine px-2 py-0.5 rounded-full">{month}월 제철</span>
+            <span className="inline-block text-[11px] font-semibold bg-yellow px-2 py-0.5 rounded-full">{month}월 제철</span>
             <p className="mt-2.5 text-[17px] font-bold truncate">{seasonal.join(", ")}</p>
-            <p className="mt-1 text-[13px] text-forest font-medium">이 재료로 찾기</p>
+            <p className="mt-1 text-[13px] text-purple font-medium">이 재료로 찾기</p>
           </button>
           <button
             onClick={() => onOpenSearch(popularIngs.slice(0, 1))}
             className="rounded-[20px] border border-border p-4 text-left active:scale-[0.98] transition"
           >
-            <span className="inline-block text-[11px] font-semibold bg-cream text-forest px-2 py-0.5 rounded-full">많이 찾는 재료</span>
+            <span className="inline-block text-[11px] font-semibold bg-purple-soft text-purple px-2 py-0.5 rounded-full">많이 찾는 재료</span>
             <p className="mt-2.5 text-[17px] font-bold truncate">{popularIngs[0] ?? "김치"}</p>
             <p className="mt-1 text-[13px] text-muted-foreground truncate">{popularIngs.slice(1, 4).join(", ")}</p>
           </button>
@@ -135,7 +135,7 @@ export default function HomeFeed({ onOpenSearch, popularIngs }: HomeFeedProps) {
               aria-selected={newsTab === t.key}
               onClick={() => setNewsTab(t.key)}
               className={`shrink-0 pb-2.5 text-[15px] border-b-2 -mb-px transition ${
-                newsTab === t.key ? "border-forest text-forest font-semibold" : "border-transparent text-muted-foreground"
+                newsTab === t.key ? "border-orange text-foreground font-semibold" : "border-transparent text-muted-foreground"
               }`}
             >
               {t.label}

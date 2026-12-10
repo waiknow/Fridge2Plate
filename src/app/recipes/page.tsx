@@ -391,7 +391,7 @@ function RecipeResults() {
         {loggedIn && (
           <Link
             href="/book"
-            className="text-xs text-primary hover:text-primary/80 font-semibold transition flex-shrink-0"
+            className="text-xs text-orange-ink hover:text-orange-ink/80 font-semibold transition flex-shrink-0"
           >
             레시피북
           </Link>
@@ -409,7 +409,7 @@ function RecipeResults() {
         ))}
         <Link
           href={editHref}
-          className="text-xs px-3 py-1 rounded-full border border-primary text-primary font-medium hover:bg-primary hover:text-primary-foreground transition"
+          className="text-xs px-3 py-1 rounded-full border border-primary text-orange-ink font-medium hover:bg-primary hover:text-primary-foreground transition"
         >
           ✏️ 재료 수정
         </Link>

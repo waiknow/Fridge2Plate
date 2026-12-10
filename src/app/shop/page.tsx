@@ -63,13 +63,13 @@ export default function ShopPage() {
           onChange={(e) => setInput(e.target.value)}
           placeholder="예: 대파, 우유"
           maxLength={30}
-          className="flex-1 h-12 px-4 rounded-2xl bg-muted text-[15px] outline-none focus:ring-2 focus:ring-forest/30"
+          className="flex-1 h-12 px-4 rounded-2xl bg-muted text-[15px] outline-none focus:ring-2 focus:ring-orange/30"
           aria-label="살 재료 입력"
         />
         <button
           type="submit"
           disabled={!input.trim()}
-          className="h-12 px-5 rounded-2xl bg-forest text-white text-[15px] font-semibold disabled:bg-[#c9c6bc] transition"
+          className="h-12 px-5 rounded-2xl bg-orange text-foreground text-[15px] font-semibold disabled:bg-[#c9c6bc] transition"
         >
           담기
         </button>
@@ -77,7 +77,7 @@ export default function ShopPage() {
 
       <section className="mt-8">
         <h2 className="text-[17px] font-bold">
-          살 것 <span className="text-carrot ml-1">{todo.length}</span>
+          살 것 <span className="text-orange-ink ml-1">{todo.length}</span>
         </h2>
         {items.length === 0 ? (
           <p className="mt-3 rounded-2xl bg-muted px-4 py-6 text-center text-sm text-muted-foreground">
@@ -91,7 +91,7 @@ export default function ShopPage() {
                   onClick={() => save(items.map((x) => (x.name === it.name ? { ...x, done: !x.done } : x)))}
                   aria-label={it.done ? `${it.name} 다시 살 것으로` : `${it.name} 샀어요`}
                   className={`w-6 h-6 shrink-0 rounded-full border-2 flex items-center justify-center transition ${
-                    it.done ? "bg-kiwi border-kiwi" : "border-[#cfcabd]"
+                    it.done ? "bg-purple border-purple" : "border-[#cfcabd]"
                   }`}
                 >
                   {it.done && (
@@ -110,7 +110,7 @@ export default function ShopPage() {
                 <button
                   onClick={() => save(items.filter((x) => x.name !== it.name))}
                   aria-label={`${it.name} 지우기`}
-                  className="w-8 h-8 text-muted-foreground hover:text-tomato"
+                  className="w-8 h-8 text-muted-foreground hover:text-orange-ink"
                 >
                   &times;
                 </button>
@@ -127,13 +127,13 @@ export default function ShopPage() {
           {SEASONAL[month].map((name) => {
             const added = items.some((i) => i.name === name);
             return (
-              <div key={name} className="rounded-2xl bg-cream/70 p-4">
-                <span className="inline-block text-[11px] font-semibold bg-sunshine text-foreground px-2 py-0.5 rounded-full">제철</span>
+              <div key={name} className="rounded-2xl bg-orange-soft p-4">
+                <span className="inline-block text-[11px] font-semibold bg-yellow text-foreground px-2 py-0.5 rounded-full">제철</span>
                 <p className="mt-2 text-[17px] font-bold">{name}</p>
                 <button
                   onClick={() => add(name)}
                   disabled={added}
-                  className="mt-3 text-[13px] font-semibold text-forest disabled:text-muted-foreground"
+                  className="mt-3 text-[13px] font-semibold text-purple disabled:text-muted-foreground"
                 >
                   {added ? "담았어요" : "장볼 목록에 담기"}
                 </button>
@@ -156,7 +156,7 @@ function ShopLink({ href, label }: { href: string; label: string }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="h-8 px-3 rounded-full border border-border text-[12px] font-semibold text-foreground flex items-center hover:border-forest/40 transition"
+      className="h-8 px-3 rounded-full border border-border text-[12px] font-semibold text-foreground flex items-center hover:border-orange/40 transition"
     >
       {label}
     </a>

@@ -91,7 +91,7 @@ export default function BottomNav() {
             href={tab.href}
             aria-current={isActive ? "page" : undefined}
             className={`flex-1 h-[54px] flex flex-col items-center justify-center gap-[3px] rounded-full transition-colors duration-200 ${
-              isActive ? "bg-cream text-forest" : "text-[#9b978c] active:bg-muted"
+              isActive ? "bg-orange text-foreground" : "text-[#9b978c] active:bg-muted"
             }`}
           >
             <span className="stroke-current">{tab.icon}</span>

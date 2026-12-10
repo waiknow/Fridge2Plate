@@ -166,7 +166,7 @@ export default function MyPage() {
 
       {/* ① 프로필 */}
       <section className="flex items-center gap-4 bg-white rounded-2xl border border-border p-4">
-        <div className="w-14 h-14 rounded-full bg-accent text-primary flex items-center justify-center text-xl font-black shrink-0">
+        <div className="w-14 h-14 rounded-full bg-accent text-orange-ink flex items-center justify-center text-xl font-black shrink-0">
           {name.slice(0, 1)}
         </div>
         <div className="min-w-0 flex-1">
@@ -210,7 +210,7 @@ export default function MyPage() {
       {/* ③ 내 기록 */}
       <h2 className="section-header flex items-center justify-between">
         <span>최근 본 레시피</span>
-        <Link href="/book" className="text-[11px] font-semibold text-primary normal-case tracking-normal">
+        <Link href="/book" className="text-[11px] font-semibold text-orange-ink normal-case tracking-normal">
           전체 보기
         </Link>
       </h2>

@@ -90,7 +90,7 @@ function SearchPage() {
           <p className="mt-1.5 text-sm text-muted-foreground">냉장고에 있는 재료를 넣으면 만들 수 있는 요리를 찾아요</p>
         </div>
         {access === "guest" && (
-          <span className="shrink-0 text-xs font-semibold text-forest bg-cream px-2.5 py-1 rounded-full">
+          <span className="shrink-0 text-xs font-semibold text-purple bg-purple-soft px-2.5 py-1 rounded-full">
             체험판 {GUEST_MAX_SEARCHES - guestCount}회 남음
           </span>
         )}
@@ -120,10 +120,10 @@ function SearchPage() {
       <div className="fixed inset-x-0 bottom-[96px] z-30 px-5 pointer-events-none">
         <div className="max-w-lg mx-auto pointer-events-auto">
           {access === "guest-limit" ? (
-            <div className="rounded-2xl bg-cream p-4 text-sm">
-              <p className="font-semibold text-forest">오늘 체험판 검색 {GUEST_MAX_SEARCHES}회를 모두 썼어요</p>
+            <div className="rounded-2xl bg-orange-soft p-4 text-sm">
+              <p className="font-semibold text-purple">오늘 체험판 검색 {GUEST_MAX_SEARCHES}회를 모두 썼어요</p>
               <p className="mt-1 text-foreground/70">로그인하면 계속 찾을 수 있어요.</p>
-              <Link href="/?login=1" className="mt-3 inline-block font-semibold text-forest underline underline-offset-4">
+              <Link href="/?login=1" className="mt-3 inline-block font-semibold text-purple underline underline-offset-4">
                 로그인하기
               </Link>
             </div>
@@ -131,7 +131,7 @@ function SearchPage() {
             <button
               onClick={search}
               disabled={ingredients.length === 0 || access === "checking"}
-              className="w-full h-14 rounded-full bg-forest text-white text-[16px] font-semibold shadow-[0_8px_24px_rgba(24,84,42,0.25)] disabled:bg-[#c9c6bc] disabled:shadow-none transition active:scale-[0.99]"
+              className="w-full h-14 rounded-full bg-orange text-foreground text-[16px] font-semibold shadow-[0_8px_24px_rgba(255,85,40,0.3)] disabled:bg-[#c9c6bc] disabled:shadow-none transition active:scale-[0.99]"
             >
               {ingredients.length > 0 ? `재료 ${ingredients.length}개로 레시피 찾기` : "재료를 하나 이상 넣어 주세요"}
             </button>
@@ -149,9 +149,9 @@ function ChipRow({ items, onPick }: { items: string[]; onPick: (i: string) => vo
         <button
           key={item}
           onClick={() => onPick(item)}
-          className="h-9 px-3.5 rounded-full bg-muted text-[14px] text-foreground border border-transparent hover:border-forest/20 active:scale-95 transition"
+          className="h-9 px-3.5 rounded-full bg-muted text-[14px] text-foreground border border-transparent hover:border-orange/20 active:scale-95 transition"
         >
-          <span className="text-forest mr-1" aria-hidden>
+          <span className="text-purple mr-1" aria-hidden>
             +
           </span>
           {item}

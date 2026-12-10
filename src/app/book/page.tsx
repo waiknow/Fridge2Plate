@@ -105,7 +105,7 @@ export default function RecipeBookPage() {
         {status === "ready" && items.length > 0 && (
           <button
             onClick={removeAll}
-            className="shrink-0 text-xs text-muted-foreground hover:text-tomato transition"
+            className="shrink-0 text-xs text-muted-foreground hover:text-orange-ink transition"
           >
             전체 삭제
           </button>
@@ -127,7 +127,7 @@ export default function RecipeBookPage() {
               aria-selected={filter === key}
               onClick={() => setFilter(key)}
               className={`h-9 px-4 rounded-full text-[14px] transition ${
-                filter === key ? "bg-forest text-white font-semibold" : "bg-muted text-foreground"
+                filter === key ? "bg-orange text-foreground font-semibold" : "bg-muted text-foreground"
               }`}
             >
               {label}

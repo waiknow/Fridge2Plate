@@ -238,13 +238,13 @@ export default function Home() {
   return (
     <main className="animate-fade-in flex-1 flex flex-col px-5 pt-8 pb-32 max-w-lg mx-auto w-full">
       <header className="flex items-center justify-between h-11 mb-4">
-        <h1 className="text-[21px] font-extrabold tracking-[-0.04em] text-forest">냉장고를 털어라</h1>
+        <h1 className="text-[21px] font-extrabold tracking-[-0.04em] text-orange">냉장고를 털어라</h1>
         {isGuest && (
           <div className="flex items-center gap-2">
             <span className="text-[12px] font-medium text-muted-foreground">체험판 {guestRemaining}회 남음</span>
             <button
               onClick={handleGuestExit}
-              className="h-8 px-3.5 rounded-full bg-forest text-white text-[12px] font-semibold"
+              className="h-8 px-3.5 rounded-full bg-orange text-foreground text-[12px] font-semibold"
             >
               로그인
             </button>

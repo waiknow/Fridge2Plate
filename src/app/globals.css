@@ -1,29 +1,30 @@
 @import "tailwindcss";
 
-/* 팔레트 — Forest Green 주색, Cream 포인트, Carrot 행동 유도, Sunshine 배지, Kiwi 좋은 상태, Tomato 주의 */
+/* 팔레트 — Reddish Orange 주색, Cadmium Yellow 강조, Iris Purple 보조(링크·좋은 상태). 나머지는 흰색·검정·따뜻한 회색 */
 :root {
-  --forest: #18542a;
-  --cream: #f3e8cc;
-  --carrot: #f96015;
-  --sunshine: #ffc926;
-  --kiwi: #9abc05;
-  --tomato: #d52518;
+  --orange: #ff5528; /* 주색. 면으로 쓴다. 위 글씨는 검정(5.3:1). 흰 글씨는 3.2:1이라 쓰지 않는다 */
+  --orange-ink: #db2e00; /* 같은 색상의 어두운 단계: 흰 바탕 위 작은 글씨·오류 (4.8:1) */
+  --orange-soft: #fff0eb; /* 옅은 오렌지: 카드·안내 상자 바탕 */
+  --yellow: #dcff00; /* 'AI 추천', '제철' 배지, 강조 면. 위 글씨는 검정만 */
+  --yellow-ink: #6a7a00; /* 흰 바탕 글씨용 어두운 단계 */
+  --purple: #6450d2; /* 보조색: 링크·배지 글씨, 완료 체크, 매칭률 높음. 흰 바탕·흰 글씨 모두 5.8:1 */
+  --purple-soft: #eeebfa; /* 옅은 보라: 배지 바탕 */
 
   --background: #ffffff;
   --foreground: #1d1d1b;
   --card: #f7f5ef;
   --card-foreground: #1d1d1b;
-  --primary: var(--forest);
-  --primary-foreground: #ffffff;
+  --primary: var(--orange);
+  --primary-foreground: #1d1d1b;
   --muted: #f4f2ec;
   --muted-foreground: #77756e;
   --border: #ebe7dc;
-  --accent: rgba(24, 84, 42, 0.08);
-  --tag-bg: var(--cream);
-  --tag-text: var(--forest);
-  --match-high: #557000; /* Kiwi를 흰 바탕 글씨로 쓸 수 있게 어둡게 */
-  --match-mid: #a06a00;
-  --match-low: var(--tomato);
+  --accent: rgba(255, 85, 40, 0.08);
+  --tag-bg: var(--purple-soft);
+  --tag-text: var(--purple);
+  --match-high: var(--purple);
+  --match-mid: var(--yellow-ink);
+  --match-low: var(--orange-ink);
   color-scheme: light;
 }
 
@@ -43,12 +44,13 @@
   --color-match-high: var(--match-high);
   --color-match-mid: var(--match-mid);
   --color-match-low: var(--match-low);
-  --color-forest: var(--forest);
-  --color-cream: var(--cream);
-  --color-carrot: var(--carrot);
-  --color-sunshine: var(--sunshine);
-  --color-kiwi: var(--kiwi);
-  --color-tomato: var(--tomato);
+  --color-orange: var(--orange);
+  --color-orange-ink: var(--orange-ink);
+  --color-orange-soft: var(--orange-soft);
+  --color-yellow: var(--yellow);
+  --color-yellow-ink: var(--yellow-ink);
+  --color-purple: var(--purple);
+  --color-purple-soft: var(--purple-soft);
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", sans-serif;
 }
 
@@ -119,7 +121,7 @@ h3 {
 
 /* 카드 호버 효과 */
 .card-glow:hover {
-  border-color: rgba(24, 84, 42, 0.2);
+  border-color: rgba(255, 85, 40, 0.2);
 }
 
 /* 바텀시트 오버레이 */
@@ -209,7 +211,7 @@ h3 {
   padding: 24px 0 12px;
 }
 .section-header .accent {
-  color: var(--carrot);
+  color: var(--orange-ink);
   margin-left: 6px;
   font-weight: 700;
 }
