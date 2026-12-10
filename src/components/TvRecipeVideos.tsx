@@ -34,7 +34,7 @@ export default function TvRecipeVideos({ ingredients }: { ingredients: string[] 
           )}
         </h2>
         <p className="text-xs text-muted-foreground mt-1">
-          흑백요리사·냉장고를 부탁해 공식 채널 영상 · 조회수 높은 순
+          요리 방송·방송 셰프 공식 채널 영상 · 한식·중식·일식·양식
         </p>
       </div>
 

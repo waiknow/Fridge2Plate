@@ -12,7 +12,7 @@ const notoSansKR = Noto_Sans_KR({
 export const metadata: Metadata = {
   title: "냉장고를 털어라 — ClearFridge",
   description:
-    "냉장고 속 재료를 입력하면 만들 수 있는 한국 가정식 레시피를 찾아드립니다.",
+    "냉장고 속 재료로 만들 수 있는 한식·중식·일식·양식 레시피를 찾아드립니다.",
 };
 
 export default function RootLayout({
