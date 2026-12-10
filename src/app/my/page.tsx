@@ -210,7 +210,7 @@ export default function MyPage() {
       {/* ③ 내 기록 */}
       <h2 className="section-header flex items-center justify-between">
         <span>최근 본 레시피</span>
-        <Link href="/history" className="text-[11px] font-semibold text-primary normal-case tracking-normal">
+        <Link href="/book" className="text-[11px] font-semibold text-primary normal-case tracking-normal">
           전체 보기
         </Link>
       </h2>
@@ -221,7 +221,7 @@ export default function MyPage() {
           <ul className="divide-y divide-border">
             {recent.map((item) => (
               <li key={item.id}>
-                <Link href="/history" className="flex items-center justify-between px-4 py-3 hover:bg-muted/60 transition">
+                <Link href="/book" className="flex items-center justify-between px-4 py-3 hover:bg-muted/60 transition">
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">{item.name}</p>
                     <p className="text-[11px] text-muted-foreground truncate">

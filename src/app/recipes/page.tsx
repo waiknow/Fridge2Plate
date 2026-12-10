@@ -354,7 +354,7 @@ function RecipeResults() {
       });
   }, [ingredientsParam]);
 
-  const editHref = `/?ingredients=${encodeURIComponent(ingredientsParam)}`;
+  const editHref = `/search?ingredients=${encodeURIComponent(ingredientsParam)}`;
 
   if (loading) {
     return <FullPageLoading ingredients={userIngredients} />;
@@ -390,10 +390,10 @@ function RecipeResults() {
         </div>
         {loggedIn && (
           <Link
-            href="/history"
+            href="/book"
             className="text-xs text-primary hover:text-primary/80 font-semibold transition flex-shrink-0"
           >
-            내 기록
+            레시피북
           </Link>
         )}
       </div>

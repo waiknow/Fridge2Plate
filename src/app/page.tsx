@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
@@ -11,54 +11,16 @@ import IntroSplash from "@/components/IntroSplash";
 import IntroVideo from "@/components/IntroVideo";
 import AuthForm from "@/components/AuthForm";
 import HomeFeed from "@/components/home/HomeFeed";
-import IngredientSearchPanel from "@/components/home/IngredientSearchPanel";
+import {
+  GUEST_MAX_SEARCHES,
+  store,
+  readGuestCount,
+  getSessionSafe,
+} from "@/lib/guest";
 
 type Phase = "loading" | "video" | "splash" | "auth" | "pending" | "main";
 type Approval = "pending" | "rejected";
 
-const GUEST_MAX_SEARCHES = 2;
-
-function todayKey() {
-  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
-}
-
-// 사파리 사생활 보호 모드·일부 앱 내장 브라우저는 기기 저장 공간 접근을 막아 오류를 낸다.
-// 그래도 화면이 멈추지 않도록 오류를 삼킨다.
-const store = {
-  get(key: string): string | null {
-    try {
-      return window.localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  set(key: string, value: string) {
-    try {
-      window.localStorage.setItem(key, value);
-    } catch {}
-  },
-};
-
-function readGuestCount() {
-  if (store.get("guestSearchDate") !== todayKey()) {
-    store.set("guestSearchDate", todayKey());
-    store.set("guestSearchCount", "0");
-  }
-  return parseInt(store.get("guestSearchCount") || "0", 10) || 0;
-}
-
-// 로그인 확인이 오래 걸리거나 실패하면 "로그인 안 됨"으로 보고 진행 (빈 화면 방지)
-async function getSessionSafe(): Promise<Session | null> {
-  try {
-    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000));
-    const check = supabase.auth.getSession().then(({ data }) => data.session);
-    return await Promise.race([check, timeout]);
-  } catch {
-    return null;
-  }
-}
-
-const RECOMMENDED_INGREDIENTS = ["감자", "시금치", "고구마", "버섯", "닭가슴살"];
 const FALLBACK_POPULAR = ["김치", "두부", "돼지고기", "계란", "양파"];
 
 export default function Home() {
@@ -66,40 +28,27 @@ export default function Home() {
   const [isGuest, setIsGuest] = useState(false);
   const [guestSearchCount, setGuestSearchCount] = useState(0);
   const [guestLimitReached, setGuestLimitReached] = useState(false);
-  const [ingredients, setIngredients] = useState<string[]>([]);
-  const [returning, setReturning] = useState(false);
+  // 예전 주소(/?ingredients=…)로 들어온 경우 재료 검색 페이지로 넘긴다
+  const pendingSearch = useRef<string | null>(null);
   const [popularIngs, setPopularIngs] = useState<string[]>(FALLBACK_POPULAR);
   const [approval, setApproval] = useState<Approval>("pending");
   const [checkingApproval, setCheckingApproval] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const router = useRouter();
 
-  // 하단 탭은 메인 화면(로그인 또는 체험판)에서만 보이게. 전체 화면 재료 검색이 열려 있으면 숨김
+  // 하단 탭은 메인 화면(로그인 또는 체험판)에서만 보이게
   useEffect(() => {
-    setHomeNavVisible(phase === "main" && !searchOpen);
-  }, [phase, searchOpen]);
-
-  // 휴대폰 뒤로 가기로 재료 검색 화면을 닫을 수 있게 방문 기록에 한 칸 넣어 둔다
-  useEffect(() => {
-    const onPop = () => setSearchOpen(window.history.state?.panel === "search");
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
+    setHomeNavVisible(phase === "main");
+    if (phase === "main" && pendingSearch.current) {
+      const q = pendingSearch.current;
+      pendingSearch.current = null;
+      router.replace(`/search?ingredients=${encodeURIComponent(q)}`);
+    }
+  }, [phase, router]);
 
   function openSearch(prefill?: string[]) {
-    if (prefill?.length) {
-      setIngredients((prev) => [...prev, ...prefill.filter((p) => !prev.includes(p))]);
-    }
-    if (!searchOpen) {
-      window.history.pushState({ ...window.history.state, panel: "search" }, "");
-      setSearchOpen(true);
-    }
+    router.push(prefill?.length ? `/search?add=${encodeURIComponent(prefill.join(","))}` : "/search");
   }
 
-  function closeSearch() {
-    if (window.history.state?.panel === "search") window.history.back();
-    else setSearchOpen(false);
-  }
   useEffect(() => () => setHomeNavVisible(false), []);
 
   // 로그인한 사용자는 관리자 승인 상태를 확인한 뒤 메인 또는 승인 대기 화면으로
@@ -143,9 +92,7 @@ export default function Home() {
       .map((s) => s.trim())
       .filter(Boolean);
     if (prefill.length > 0) {
-      setIngredients(prefill);
-      setReturning(true);
-      setSearchOpen(true);
+      pendingSearch.current = prefill.join(",");
       window.history.replaceState(null, "", "/");
     }
 
@@ -209,25 +156,6 @@ export default function Home() {
     setGuestSearchCount(readGuestCount());
     setGuestLimitReached(false);
     setPhase("main");
-  }
-
-  function handleSearch() {
-    if (ingredients.length === 0) return;
-
-    if (isGuest) {
-      if (guestSearchCount >= GUEST_MAX_SEARCHES) {
-        setGuestLimitReached(true);
-        setIsGuest(false);
-        setPhase("auth");
-        return;
-      }
-      const newCount = guestSearchCount + 1;
-      setGuestSearchCount(newCount);
-      store.set("guestSearchCount", String(newCount));
-    }
-
-    const query = encodeURIComponent(ingredients.join(","));
-    router.push(`/recipes?ingredients=${query}`);
   }
 
   function handleGuestExit() {
@@ -307,47 +235,25 @@ export default function Home() {
 
   const guestRemaining = GUEST_MAX_SEARCHES - guestSearchCount;
 
-  const searchChips = [
-    ...popularIngs,
-    ...RECOMMENDED_INGREDIENTS.filter((item) => !popularIngs.includes(item)),
-  ];
-
   return (
-    <main className="animate-fade-in flex-1 flex flex-col px-5 pt-12 pb-32 max-w-lg mx-auto w-full">
-      {/* 헤더 */}
-      <header className="flex items-center justify-between mb-5">
-        <h1 className="text-xl font-black tracking-tight">
-          {"냉장고를 털어라"}
-        </h1>
-        <div className="flex items-center gap-2">
-          {isGuest && (
-            <>
-              <span className="text-[10px] text-muted-foreground bg-muted px-2 py-1 rounded-full">
-                {"체험판"} {guestRemaining}{"회"}
-              </span>
-              <button
-                onClick={handleGuestExit}
-                className="text-xs text-primary font-semibold"
-              >
-                {"로그인"}
-              </button>
-            </>
-          )}
-        </div>
+    <main className="animate-fade-in flex-1 flex flex-col px-5 pt-8 pb-32 max-w-lg mx-auto w-full">
+      <header className="flex items-center justify-between h-11 mb-4">
+        <h1 className="text-[21px] font-extrabold tracking-[-0.04em] text-forest">냉장고를 털어라</h1>
+        {isGuest && (
+          <div className="flex items-center gap-2">
+            <span className="text-[12px] font-medium text-muted-foreground">체험판 {guestRemaining}회 남음</span>
+            <button
+              onClick={handleGuestExit}
+              className="h-8 px-3.5 rounded-full bg-forest text-white text-[12px] font-semibold"
+            >
+              로그인
+            </button>
+          </div>
+        )}
       </header>
 
       <HomeFeed onOpenSearch={openSearch} popularIngs={popularIngs} />
 
-      {searchOpen && (
-        <IngredientSearchPanel
-          ingredients={ingredients}
-          setIngredients={setIngredients}
-          chips={searchChips}
-          onSearch={handleSearch}
-          onClose={closeSearch}
-          hint={returning && ingredients.length > 0 ? "재료를 추가하거나 \xd7로 빼 보세요" : null}
-        />
-      )}
     </main>
   );
 }

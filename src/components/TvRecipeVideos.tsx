@@ -28,7 +28,7 @@ export default function TvRecipeVideos({ ingredients }: { ingredients: string[] 
     <section aria-label="방송 셰프 레시피 영상" className="mt-10">
       <div className="mb-4">
         <h2 className="section-header" style={{ padding: "0 0 4px" }}>
-          CHEF VIDEOS
+          방송 셰프 영상
           {videos && videos.length > 0 && (
             <span className="accent">{videos.length}</span>
           )}

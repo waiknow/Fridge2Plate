@@ -1,22 +1,29 @@
 @import "tailwindcss";
 
-/* 미니멀 라이트 — 코랄 액센트 */
+/* 팔레트 — Forest Green 주색, Cream 포인트, Carrot 행동 유도, Sunshine 배지, Kiwi 좋은 상태, Tomato 주의 */
 :root {
+  --forest: #18542a;
+  --cream: #f3e8cc;
+  --carrot: #f96015;
+  --sunshine: #ffc926;
+  --kiwi: #9abc05;
+  --tomato: #d52518;
+
   --background: #ffffff;
-  --foreground: #1a1a1a;
-  --card: #f5f5f5;
-  --card-foreground: #1a1a1a;
-  --primary: #d4603a;
+  --foreground: #1d1d1b;
+  --card: #f7f5ef;
+  --card-foreground: #1d1d1b;
+  --primary: var(--forest);
   --primary-foreground: #ffffff;
-  --muted: #f5f5f5;
-  --muted-foreground: #888888;
-  --border: #ebebeb;
-  --accent: rgba(212, 96, 58, 0.1);
-  --tag-bg: rgba(212, 96, 58, 0.1);
-  --tag-text: #d4603a;
-  --match-high: #3b9e4f;
-  --match-mid: #b08c28;
-  --match-low: #d44040;
+  --muted: #f4f2ec;
+  --muted-foreground: #77756e;
+  --border: #ebe7dc;
+  --accent: rgba(24, 84, 42, 0.08);
+  --tag-bg: var(--cream);
+  --tag-text: var(--forest);
+  --match-high: #557000; /* Kiwi를 흰 바탕 글씨로 쓸 수 있게 어둡게 */
+  --match-mid: #a06a00;
+  --match-low: var(--tomato);
   color-scheme: light;
 }
 
@@ -36,12 +43,27 @@
   --color-match-high: var(--match-high);
   --color-match-mid: var(--match-mid);
   --color-match-low: var(--match-low);
-  --font-sans: var(--font-noto-sans-kr);
+  --color-forest: var(--forest);
+  --color-cream: var(--cream);
+  --color-carrot: var(--carrot);
+  --color-sunshine: var(--sunshine);
+  --color-kiwi: var(--kiwi);
+  --color-tomato: var(--tomato);
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+  letter-spacing: -0.012em;
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.025em;
 }
 
 @keyframes fade-in {
@@ -97,8 +119,7 @@ body {
 
 /* 카드 호버 효과 */
 .card-glow:hover {
-  box-shadow: 0 4px 24px rgba(212, 96, 58, 0.08);
-  border-color: rgba(212, 96, 58, 0.15);
+  border-color: rgba(24, 84, 42, 0.2);
 }
 
 /* 바텀시트 오버레이 */
@@ -158,56 +179,45 @@ body {
   background: #ddd;
 }
 
-/* 플로팅 하단 네비게이션 — iOS 27 스타일 */
+/* 플로팅 하단 네비게이션 — 둥근 흰 막대, 선택된 탭은 크림색 배경 */
 .bottom-nav {
   position: fixed;
-  bottom: 20px;
+  bottom: max(14px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
-  width: calc(100% - 48px);
-  max-width: 240px; /* 탭 2개(홈·마이) 기준 */
-  height: 64px;
+  width: calc(100% - 24px);
+  max-width: 440px;
+  height: 66px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  background: #ffffff;
   box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.08),
-    0 0 0 0.5px rgba(0, 0, 0, 0.06),
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.6);
+    0 6px 24px rgba(29, 29, 27, 0.08),
+    0 0 0 1px rgba(29, 29, 27, 0.04);
   display: flex;
   align-items: center;
-  justify-content: space-around;
+  justify-content: space-between;
   padding: 0 6px;
 }
 
-@media (min-width: 768px) {
-  .bottom-nav {
-    max-width: 260px;
-  }
-}
-
-/* VLive 스타일 — 대문자 굵은 섹션 헤더 */
+/* 섹션 제목 */
 .section-header {
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   color: var(--foreground);
-  padding: 20px 0 10px;
+  padding: 24px 0 12px;
 }
 .section-header .accent {
-  color: var(--primary);
+  color: var(--carrot);
   margin-left: 6px;
   font-weight: 700;
 }
 .section-header .sub {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted-foreground);
   font-weight: 500;
   margin-left: 8px;
-  text-transform: none;
   letter-spacing: 0;
 }
 
